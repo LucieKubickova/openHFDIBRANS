@@ -11,6 +11,9 @@ cd $cwd/src/HFDIBMomentumTransportModels/momentumTransportModels
 cd $cwd/src/HFDIBMomentumTransportModels/incompressible
 ./Allwclean
 
+cd $cwd/src/functionObjects
+./Allwclean
+
 cd $cwd/applications/solvers/simpleHFDIBRANSFoam
 ./Allwclean
 
