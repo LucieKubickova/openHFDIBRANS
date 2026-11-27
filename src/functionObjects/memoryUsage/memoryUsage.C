@@ -25,14 +25,10 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "Pstream.H"
-#include "PstreamReduceOps.H"
-#include "logFiles.H"
 #include "memoryUsage.H"
 #include "memInfo.H"
 #include "Time.H"
 #include "addToRunTimeSelectionTable.H"
-#include "regionFunctionObject.H"
 
 using namespace Foam;
 
