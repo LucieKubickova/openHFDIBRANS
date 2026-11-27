@@ -47,7 +47,7 @@ int main(int argc, char *argv[])
     #include "createMesh.H"
 
     // read the U field
-    Info << "Reading field U\n" << endl;
+    Info<< "Reading field U\n" << endl;
     volVectorField U
     (
         IOobject
@@ -62,7 +62,7 @@ int main(int argc, char *argv[])
     );
 
     // read the p field
-    Info << "Reading field p\n" << endl;
+    Info<< "Reading field p\n" << endl;
     volScalarField p
     (
         IOobject
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
     );
 
     // read the lambda field
-    Info << "Reading field lambda\n" << endl;
+    Info<< "Reading field lambda\n" << endl;
     volScalarField lambda
     (
         IOobject
@@ -107,7 +107,7 @@ int main(int argc, char *argv[])
     );
 
     // read the k field
-    Info << "Reading field k\n" << endl;
+    Info<< "Reading field k\n" << endl;
     volScalarField k
     (
         IOobject
@@ -122,7 +122,7 @@ int main(int argc, char *argv[])
     );
 
     // read the nut field
-    Info << "Reading field nut\n" << endl;
+    Info<< "Reading field nut\n" << endl;
     volScalarField nut
     (
         IOobject
@@ -231,13 +231,14 @@ int main(int argc, char *argv[])
     HFDIBRANS.calculateForceCoeffs(Cl, Cd, fN, fT, forceDict);
 
     // write
-    Info << "Force coeffs are:" << endl;
-    Info << "    Cl = " << Cl << endl;
-    Info << "    Cd = " << Cd << endl;
+    Info<< "Force coeffs are:" << endl;
+    Info<< "    Cl = " << Cl << endl;
+    Info<< "    Cd = " << Cd << endl;
 
-    Info << endl << "End\n" << endl;
+    Info<< endl << "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

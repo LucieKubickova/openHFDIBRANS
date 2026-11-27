@@ -6,22 +6,24 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
+    (LGPL).
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    Everyone is permitted to copy and distribute verbatim copies of this
+    license document, but changing it is not allowed.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
+    This version of the GNU Lesser General Public License incorporates the
+    terms and conditions of version 3 of the GNU General Public License,
+    supplemented by the additional permissions listed below.
 
     You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
+    along with openHFDIBRANS. If not, see
+    <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamspace
+InNamespace
     Foam
 
 Description
@@ -61,7 +63,7 @@ void ibInterpolation::outerInterp
     // prepare chosen interpolation function
     autoPtr<ibScheme> interpFunc = chosenInterpFunc(ibSchemeType);
 
-    // read values in interpolation points 
+    // read values in interpolation points
     List<List<intPoint>>& intInfos = lineIntInfoBoundary_->getIntPoints();
 
     // get values in interpolation points
@@ -86,6 +88,7 @@ void ibInterpolation::outerInterp
     }
 }
 
+
 //---------------------------------------------------------------------------//
 template <typename Type, typename volTypeField>
 void ibInterpolation::lambdaBasedInterp
@@ -107,7 +110,7 @@ void ibInterpolation::lambdaBasedInterp
     // prepare chosen interpolation function
     autoPtr<ibScheme> interpFunc = chosenInterpFunc(ibSchemeType);
 
-    // read values in interpolation points 
+    // read values in interpolation points
     // Note (LK): surface int info not checked in parallel
     List<List<intPoint>>& intInfos = lineIntInfoSurface_->getIntPoints();
 
@@ -132,6 +135,7 @@ void ibInterpolation::lambdaBasedInterp
         );
     }
 }
+
 
 //---------------------------------------------------------------------------//
 template <typename Type, typename volTypeField>
@@ -158,7 +162,7 @@ void ibInterpolation::switchedInterp
     autoPtr<ibScheme> lowerFunc = chosenInterpFunc(lowerType);
     autoPtr<ibScheme> higherFunc = chosenInterpFunc(higherType);
 
-    // read values in interpolation points 
+    // read values in interpolation points
     List<List<intPoint>>& intInfos = lineIntInfoBoundary_->getIntPoints();
 
     // get values in interpolation points
@@ -198,6 +202,7 @@ void ibInterpolation::switchedInterp
     }
 }
 
+
 //---------------------------------------------------------------------------//
 template <typename Type, typename volTypeField>
 void ibInterpolation::outerInnerInterp
@@ -227,7 +232,7 @@ void ibInterpolation::outerInnerInterp
     List<DynamicList<label>> labelsToSync(Pstream::nProcs());
     List<DynamicList<Type>> phisToSync(Pstream::nProcs());
 
-    // read values in interpolation points 
+    // read values in interpolation points
     List<List<intPoint>>& intInfos = lineIntInfoBoundary_->getIntPoints();
 
     // get values in interpolation points
@@ -297,7 +302,7 @@ void ibInterpolation::outerInnerInterp
     // send
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendLabels(proci, pBufsLabels);
             UOPstream sendPhis(proci, pBufsPhis);
@@ -305,10 +310,10 @@ void ibInterpolation::outerInnerInterp
             sendPhis << phisToSync[proci];
         }
     }
-    
+
     pBufsLabels.finishedSends();
     pBufsPhis.finishedSends();
-    
+
     // recieve
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
@@ -330,6 +335,7 @@ void ibInterpolation::outerInnerInterp
         }
     }
 }
+
 
 //---------------------------------------------------------------------------//
 template <typename Type, typename volTypeField>
@@ -354,7 +360,7 @@ void ibInterpolation::innerInterp
     // prepare chosen interpolation function
     autoPtr<ibScheme> interpFunc = chosenInterpFunc(ibSchemeType);
 
-    // read values in interpolation points 
+    // read values in interpolation points
     List<List<intPoint>>& intInfos = lineIntInfoBoundary_->getIntPoints();
 
     // get values in interpolation points
@@ -390,7 +396,7 @@ void ibInterpolation::innerInterp
         {
             FatalError << "Inner interpolation not implemented in parallel" << exit(FatalError);
         }
-        
+
         // Note (LK): logarithm of negative number?
         Type phiS = interpFunc->interpolate
         (
@@ -420,7 +426,7 @@ void ibInterpolation::innerInterp
     // send
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendLabels(proci, pBufsLabels);
             UOPstream sendPhis(proci, pBufsPhis);
@@ -428,10 +434,10 @@ void ibInterpolation::innerInterp
             sendPhis << phisToSync[proci];
         }
     }
-    
+
     pBufsLabels.finishedSends();
     pBufsPhis.finishedSends();
-    
+
     // recieve
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
@@ -453,6 +459,7 @@ void ibInterpolation::innerInterp
         }
     }
 }
+
 
 //---------------------------------------------------------------------------//
 template <typename Type, typename volTypeField>
@@ -524,7 +531,7 @@ void ibInterpolation::interpolateToIntPoints
     // send
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendIPoints(proci, pBufsIPoints);
             UOPstream sendICells(proci, pBufsICells);
@@ -558,7 +565,7 @@ void ibInterpolation::interpolateToIntPoints
     // return
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendPhis(proci, pBufsIPoints);
             sendPhis << phisToRetr[proci];
@@ -598,5 +605,6 @@ void ibInterpolation::interpolateToIntPoints
         }
     }
 }
+
 
 // ************************************************************************* //

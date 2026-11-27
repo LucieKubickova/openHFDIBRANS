@@ -24,19 +24,19 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::HFDIBRASModels::HFDIBRealizableKE
+    Foam::HFDIBRASModels::HFDIBRealizableKE
 
 Description
-	An implementation of the Shih realizable k-epsilon two-equation turbulence
-	model asjusted for use with HFDIB.
+    An implementation of the Shih realizable k-epsilon two-equation turbulence
+    model asjusted for use with HFDIB.
 
 SourceFiles
-	HFDIBRealizableKE.C
+    HFDIBRealizableKE.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -54,7 +54,7 @@ namespace HFDIBRASModels
 {
 
 /*---------------------------------------------------------------------------*\
-                        Class HFDIBRealizableKE Declaration
+                      Class HFDIBRealizableKE Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -79,25 +79,25 @@ protected:
 
 
         //- Fields
-		volScalarField k_;
-		volScalarField epsilon_;
-		volScalarField kSurface_;
-		volScalarField epsilonGSurface_;
-		volScalarField ki_;
-		volScalarField kQ_;
-		volScalarField nu_;
+        volScalarField k_;
+        volScalarField epsilon_;
+        volScalarField kSurface_;
+        volScalarField epsilonGSurface_;
+        volScalarField ki_;
+        volScalarField kQ_;
+        volScalarField nu_;
 
         //- Dictionaries
-		IOdictionary HFDIBDEMDict_;
+        IOdictionary HFDIBDEMDict_;
 
         //- Equations settings
-		word kSurfaceType_;
-		word epsilonGSurfaceType_;
-		scalar kBoundaryValue_;
-		scalar epsilonGBoundaryValue_;
+        word kSurfaceType_;
+        word epsilonGSurfaceType_;
+        scalar kBoundaryValue_;
+        scalar epsilonGBoundaryValue_;
 
         //- Options
-		bool useKQ_;
+        bool useKQ_;
 
     // Protected Member Functions
 
@@ -119,12 +119,12 @@ protected:
         virtual tmp<fvScalarMatrix> kSource() const;
         virtual tmp<fvScalarMatrix> epsilonSource() const;
         virtual void matrixManipulate
-		(
-			fvScalarMatrix& eqn,
-			volScalarField& phi,
-			volScalarField& surface,
-			volScalarField& lambda
-		);
+        (
+            fvScalarMatrix& eqn,
+            volScalarField& phi,
+            volScalarField& surface,
+            volScalarField& lambda
+        );
 
 
 public:

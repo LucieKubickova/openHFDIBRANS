@@ -31,35 +31,36 @@ int main(int argc, char *argv[])
     #include "createTime.H"
     #include "createMesh.H"
 
-	// read lambda field
-	volScalarField lambda
-	(
-		IOobject
-		(
-			"lambda",
-			runTime.timeName(),
-			mesh,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		),
-		mesh
-	);
+    // read lambda field
+    volScalarField lambda
+    (
+        IOobject
+        (
+            "lambda",
+            runTime.timeName(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        ),
+        mesh
+    );
 
-	// correct boundary of the lambda field
-	forAll(mesh.boundaryMesh(), patchID)
-	{
-		forAll(mesh.boundary()[patchID].Cf(), faceID)
-		{
-			label owner = mesh.faceOwner()[mesh.boundary()[patchID].start() + faceID];
-			lambda.boundaryFieldRef()[patchID][faceID] = lambda[owner]; // boundaryField() is read-only
-		}
-	}
+    // correct boundary of the lambda field
+    forAll(mesh.boundaryMesh(), patchID)
+    {
+        forAll(mesh.boundary()[patchID].Cf(), faceID)
+        {
+            label owner = mesh.faceOwner()[mesh.boundary()[patchID].start() + faceID];
+            lambda.boundaryFieldRef()[patchID][faceID] = lambda[owner]; // boundaryField() is read-only
+        }
+    }
 
-	lambda.write();
+    lambda.write();
 
-	Info << "End\n" << endl;
+    Info<< "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

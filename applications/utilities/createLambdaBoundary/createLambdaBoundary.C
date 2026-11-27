@@ -51,28 +51,28 @@ int main(int argc, char *argv[])
     scalar thrSurf(readScalar(HFDIBDEMDict.lookup("surfaceThreshold")));
 
     // create lambda field
-	volScalarField lambda
-	(
+    volScalarField lambda
+    (
         IOobject
         (
             "lambda",
             runTime.timeName(),
-			mesh,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		),
-		mesh
-	);
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        ),
+        mesh
+    );
 
-	// correct boundary of the lambda field
-	forAll(mesh.boundaryMesh(), patchID)
-	{
-		forAll(mesh.boundary()[patchID].Cf(), faceID)
-		{
-			label owner = mesh.faceOwner()[mesh.boundary()[patchID].start() + faceID];
-			lambda.boundaryFieldRef()[patchID][faceID] = lambda[owner]; // boundaryField() is read-only
-		}
-	}
+    // correct boundary of the lambda field
+    forAll(mesh.boundaryMesh(), patchID)
+    {
+        forAll(mesh.boundary()[patchID].Cf(), faceID)
+        {
+            label owner = mesh.faceOwner()[mesh.boundary()[patchID].start() + faceID];
+            lambda.boundaryFieldRef()[patchID][faceID] = lambda[owner]; // boundaryField() is read-only
+        }
+    }
 
     // create a face set consisting boundary faces the adjacent cells of which have lambda > 0.5
     DynamicList<label> bFacesInsideLambda;
@@ -117,9 +117,10 @@ int main(int argc, char *argv[])
     outFile << bFacesInsideLambda << endl;
     outFile << "// ************************************************************************* //";
 
-	Info << "End\n" << endl;
+    Info<< "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

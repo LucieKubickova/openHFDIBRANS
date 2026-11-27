@@ -24,7 +24,7 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::ibMesh
+    Foam::ibMesh
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
@@ -32,12 +32,12 @@ Description
     wall functions (Kubickova and Isoz, 2023)
 
 SourceFiles
-	ibMesh.C
+    ibMesh.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -93,7 +93,7 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                         Class ibMesh Declaration
+                           Class ibMesh Declaration
 \*---------------------------------------------------------------------------*/
 
 class ibMesh
@@ -101,102 +101,102 @@ class ibMesh
 
 private:
 
-	typedef DynamicList<label> DynamicLabelList;
+    typedef DynamicList<label> DynamicLabelList;
 
     // Private Data
 
-		//- Mesh related parameters
-		const fvMesh& mesh_;
+        //- Mesh related parameters
+        const fvMesh& mesh_;
 
-		//- Lambda related things
-		volScalarField& body_;
+        //- Lambda related things
+        volScalarField& body_;
 
-		//- Options
-		word stlName_;
-		scalar valueL_;
-		word cellSizeType_;
-		word cutCellType_;
-		scalar thrSurf_;
-		scalar intSpan_;
-		bool sdBasedLambda_;
+        //- Options
+        word stlName_;
+        scalar valueL_;
+        word cellSizeType_;
+        word cutCellType_;
+        scalar thrSurf_;
+        scalar intSpan_;
+        bool sdBasedLambda_;
 
-		//- STL things
-		autoPtr<triSurfaceMesh> bodySurfMesh_;
-		autoPtr<triSurface> triSurf_;
-		autoPtr<triSurfaceSearch> triSurfSearch_;
+        //- STL things
+        autoPtr<triSurfaceMesh> bodySurfMesh_;
+        autoPtr<triSurface> triSurf_;
+        autoPtr<triSurfaceSearch> triSurfSearch_;
 
-		//- Flags
-		bool yCorrected_;
+        //- Flags
+        bool yCorrected_;
 
-		//- Dictionaries
-		IOdictionary HFDIBDEMDict_;
+        //- Dictionaries
+        IOdictionary HFDIBDEMDict_;
 
-	// Private Member Functions
+    // Private Member Functions
 
-		//- Initialize and correct lambda field
-		void initializeLambda(bool genLambda, word geomModel);
+        //- Initialize and correct lambda field
+        void initializeLambda(bool genLambda, word geomModel);
 
 
 public:
 
     // Constructors
 
-		ibMesh
-		(
-			const fvMesh& mesh,
-			volScalarField& body
-		);
+        ibMesh
+        (
+            const fvMesh& mesh,
+            volScalarField& body
+        );
 
     //- Destructor
-	~ibMesh();
+    ~ibMesh();
 
     // Member Functions
 
-		//- Check if point is in cell
-		bool pointInCell(point pToCheck, label cToCheck);
+        //- Check if point is in cell
+        bool pointInCell(point pToCheck, label cToCheck);
 
-		//- Patch checks
-		bool isWallCell(label& cellI);
-		bool isOnPatch(label& cellI, word& patchName);
+        //- Patch checks
+        bool isWallCell(label& cellI);
+        bool isOnPatch(label& cellI, word& patchName);
 
-		//- Find best instance in direction
-		label getFaceInDir(label& cellI, vector& dir, label& prevFaceInDir);
-		label getEdgeInDir(label& faceI, label& cellI, vector& dir);
-		label getVertInDir(label& edgeI, label& cellI, vector& dir);
+        //- Find best instance in direction
+        label getFaceInDir(label& cellI, vector& dir, label& prevFaceInDir);
+        label getEdgeInDir(label& faceI, label& cellI, vector& dir);
+        label getVertInDir(label& edgeI, label& cellI, vector& dir);
 
-		vector getClosestPoint
-		(
-			vector ibPoint,
-			intPoint& cPoint
-		);
+        vector getClosestPoint
+        (
+            vector ibPoint,
+            intPoint& cPoint
+        );
 
-		//- Work with STL files
-		void getClosestPointAndNormal
-		(
-			const point& startPoint,
-			const vector& span,
-			point& closestPoint,
-			vector& normal
-		);
-		scalar createCutCellAndSurface
-		(
-			label cellI,
-			vector& normal,
-			point& surfPoint
-		);
-		scalar calculateTriangleArea(point p0, point p1, point p2);
-		void createCutCellAndCenter
-		(
-			label cellI,
-			vector& surfNorm,
-			point& surfPoint
-		);
+        //- Work with STL files
+        void getClosestPointAndNormal
+        (
+            const point& startPoint,
+            const vector& span,
+            point& closestPoint,
+            vector& normal
+        );
+        scalar createCutCellAndSurface
+        (
+            label cellI,
+            vector& normal,
+            point& surfPoint
+        );
+        scalar calculateTriangleArea(point p0, point p1, point p2);
+        void createCutCellAndCenter
+        (
+            label cellI,
+            vector& surfNorm,
+            point& surfPoint
+        );
 
-		//- Post processing of distance
-		scalar getCellSize(label cellI, vector surfNorm);
+        //- Post processing of distance
+        scalar getCellSize(label cellI, vector surfNorm);
 
-		//- Correct distance function
-		void correctY(volScalarField& y, bool recreate);
+        //- Correct distance function
+        void correctY(volScalarField& y, bool recreate);
 };
 
 

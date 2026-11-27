@@ -26,7 +26,7 @@ License
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -132,13 +132,14 @@ HFDIBRealizableKE<BasicMomentumTransportModel>::epsilonSource() const
     );
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBRealizableKE<BasicMomentumTransportModel>::matrixManipulate
 (
     fvScalarMatrix& eqn,
     volScalarField& phi,
     volScalarField& surface,
-	volScalarField& lambda
+    volScalarField& lambda
 )
 {
     DynamicList<label> cells;
@@ -158,6 +159,7 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::matrixManipulate
 
     eqn.setValues(UCells, UPhis);
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -313,7 +315,7 @@ HFDIBRealizableKE<BasicMomentumTransportModel>::HFDIBRealizableKE
     HFDIBRASDict.lookup("disGSurfaceType") >> epsilonGSurfaceType_;
     kBoundaryValue_ = readScalar(HFDIBRASDict.lookup("kBoundaryValue"));
     epsilonGBoundaryValue_
-		= readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
+        = readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
     useKQ_ = HFDIBRASDict.lookupOrDefault<bool>("useKSource", true);
 
     // bound
@@ -351,7 +353,7 @@ bool HFDIBRealizableKE<BasicMomentumTransportModel>::read()
 template<class BasicMomentumTransportModel>
 void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
 (
-	openHFDIBRANS& HFDIBRANS
+    openHFDIBRANS& HFDIBRANS
 )
 {
     if (!this->turbulence_)
@@ -374,11 +376,11 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: create surface for epsilon
     HFDIBRANS.createBaseSurface
-	(
-		epsilonGSurface_,
-		epsilonGSurfaceType_,
-		epsilonGBoundaryValue_
-	);
+    (
+        epsilonGSurface_,
+        epsilonGSurfaceType_,
+        epsilonGBoundaryValue_
+    );
     HFDIBRANS.updateSurface(epsilonGSurface_, epsilonGSurfaceType_, epsilonGBoundaryValue_);
     epsilonGSurface_.correctBoundaryConditions();
 
@@ -428,7 +430,7 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
       - fvm::Sp
         (
             C2_*alpha()*rho()*epsilon_()/(k_()
-				+ sqrt(this->nu()()*epsilon_())),
+                + sqrt(this->nu()()*epsilon_())),
             epsilon_
         )
       + epsilonSource()
@@ -441,12 +443,12 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: matrix manipulate
     matrixManipulate
-	(
-		epsEqn.ref(),
-		epsilon_,
-		epsilonGSurface_,
-		HFDIBRANS.getLambda()
-	);
+    (
+        epsEqn.ref(),
+        epsilon_,
+        epsilonGSurface_,
+        HFDIBRANS.getLambda()
+    );
 
     solve(epsEqn);
     fvOptions.correct(epsilon_);
@@ -494,8 +496,8 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
     // HFDIBRANS: correction
     if (useKQ_)
     {
-        Info << "HFDIBRANS: Max error in k -> ki is "
-			 << (max(kSurface_*(ki_ - k_)).value()) << endl;
+        Info<< "HFDIBRANS: Max error in k -> ki is "
+             << (max(kSurface_*(ki_ - k_)).value()) << endl;
         k_ += 1.0*kSurface_*(ki_ - k_);
     }
 
@@ -507,11 +509,13 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
     this->nut_.correctBoundaryConditions();
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBRealizableKE<BasicMomentumTransportModel>::correct()
 {
-    Info << "HFDIBRealizableKE::correct() not implemented" << endl;
+    Info<< "HFDIBRealizableKE::correct() not implemented" << endl;
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

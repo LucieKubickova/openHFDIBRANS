@@ -24,7 +24,7 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Application
-	simpleHFDIBRANSFoam
+    simpleHFDIBRANSFoam
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
@@ -34,7 +34,7 @@ Description
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -78,15 +78,15 @@ int main(int argc, char *argv[])
     scalar boundaryVal = readScalar(HFDIBSIMPLEDict.lookup("boundaryValue"));
     vector UIn = HFDIBSIMPLEDict.lookupOrDefault<vector>("valInside", vector::zero);
     bool useNormSurface = HFDIBSIMPLEDict.lookupOrDefault<bool>
-	(
-		"useNormSurface",
-		false
-	);
+    (
+        "useNormSurface",
+        false
+    );
     scalar normCorrLimit = HFDIBSIMPLEDict.lookupOrDefault<scalar>
-	(
-		"normalCorrectionLimit",
-		0.5
-	);
+    (
+        "normalCorrectionLimit",
+        0.5
+    );
 
     // prepare HFDIBRANS
     openHFDIBRANS HFDIBRANS(mesh, lambda);
@@ -98,11 +98,11 @@ int main(int argc, char *argv[])
     Ui *= 0.0;
     Ui.correctBoundaryConditions();
 
-    Info << "\nStarting time loop\n" << endl;
+    Info<< "\nStarting time loop\n" << endl;
 
-	while (simple.loop(runTime))
+    while (simple.loop(runTime))
     {
-        Info << "Time = " << runTime.timeName() << nl << endl;
+        Info<< "Time = " << runTime.timeName() << nl << endl;
 
         // --- Pressure-velocity SIMPLE corrector
         #include "UEqn.H"
@@ -113,14 +113,15 @@ int main(int argc, char *argv[])
 
         runTime.write();
 
-        Info << "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
+        Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
     }
 
-    Info << "End\n" << endl;
+    Info<< "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

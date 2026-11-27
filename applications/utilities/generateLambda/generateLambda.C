@@ -27,8 +27,8 @@ Application
     generateLambda
 
 Description
-	A utility application to generate the lambda field based
-	on a provided STL file
+    A utility application to generate the lambda field based
+    on a provided STL file
 
 \*---------------------------------------------------------------------------*/
 
@@ -44,125 +44,125 @@ int main(int argc, char *argv[])
 {
     #include "setRootCase.H"
     #include "createTime.H"
-	#include "createMesh.H"
+    #include "createMesh.H"
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-	Info << "Preparing lambda\n" << endl;
+    Info<< "Preparing lambda\n" << endl;
 
-	// Prepare lambda field
-	volScalarField lambda
-	(
-		IOobject
-		(
-			"lambda",
-			runTime.timeName(),
-			mesh,
-			IOobject::NO_READ,
-			IOobject::AUTO_WRITE
-		),
-		mesh,
-		dimensionedScalar("zero", dimless, 0.0)
-	);
+    // Prepare lambda field
+    volScalarField lambda
+    (
+        IOobject
+        (
+            "lambda",
+            runTime.timeName(),
+            mesh,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh,
+        dimensionedScalar("zero", dimless, 0.0)
+    );
 
-	Info<< "Reading HFDIBDEMDict\n" << endl;
+    Info<< "Reading HFDIBDEMDict\n" << endl;
 
-	// Load dictionary
-	IOdictionary HFDIBDEMDict
-	(
-		IOobject
-		(
-			"HFDIBDEMDict",
-			runTime.constant(),
-			mesh,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		)
-	);
+    // Load dictionary
+    IOdictionary HFDIBDEMDict
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            runTime.constant(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    );
 
-	// Read options
-	word stlName = HFDIBDEMDict.lookupOrDefault<word>("stlName", "");
+    // Read options
+    word stlName = HFDIBDEMDict.lookupOrDefault<word>("stlName", "");
 
-	if (stlName.empty())
-	{
-		FatalError
-			<< "No STL file name provided in HFDIBDEMDict. Aborting..."
-			<< exit(FatalError);
-	}
+    if (stlName.empty())
+    {
+        FatalError
+            << "No STL file name provided in HFDIBDEMDict. Aborting..."
+            << exit(FatalError);
+    }
 
-	scalar thrSurf =
-		HFDIBDEMDict.lookupOrDefault<scalar>("surfaceThreshold", 1.0);
-	scalar intSpan =
-		HFDIBDEMDict.lookupOrDefault<scalar>("interfaceSpan", 1.0);
-	bool sdBasedLambda =
-		HFDIBDEMDict.lookupOrDefault<bool>("sdBasedLambda", false);
-	word geomModel =
-		HFDIBDEMDict.lookupOrDefault<word>("geomModel", "convex");
+    scalar thrSurf =
+        HFDIBDEMDict.lookupOrDefault<scalar>("surfaceThreshold", 1.0);
+    scalar intSpan =
+        HFDIBDEMDict.lookupOrDefault<scalar>("interfaceSpan", 1.0);
+    bool sdBasedLambda =
+        HFDIBDEMDict.lookupOrDefault<bool>("sdBasedLambda", false);
+    word geomModel =
+        HFDIBDEMDict.lookupOrDefault<word>("geomModel", "convex");
 
-	// Load the STL
-	Info<< "Reading the " << stlName << " file" << nl << endl;
-	autoPtr<triSurfaceMesh> surfMesh
-	(
-		new triSurfaceMesh(
-			IOobject
-			(
-				stlName + ".stl",
-				runTime.constant(),
-				"triSurface",
-				mesh,
-				IOobject::MUST_READ,
-				IOobject::NO_WRITE
-			)
-		)
-	);
+    // Load the STL
+    Info<< "Reading the " << stlName << " file" << nl << endl;
+    autoPtr<triSurfaceMesh> surfMesh
+    (
+        new triSurfaceMesh(
+            IOobject
+            (
+                stlName + ".stl",
+                runTime.constant(),
+                "triSurface",
+                mesh,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE
+            )
+        )
+    );
 
-	autoPtr<triSurface> triSurf(new triSurface(surfMesh()));
-	autoPtr<triSurfaceSearch> triSurfSearch(new triSurfaceSearch(triSurf()));
+    autoPtr<triSurface> triSurf(new triSurface(surfMesh()));
+    autoPtr<triSurfaceSearch> triSurfSearch(new triSurfaceSearch(triSurf()));
 
-	Info<< "Generating lambda based on " << stlName << nl << endl;
+    Info<< "Generating lambda based on " << stlName << nl << endl;
 
-	// Initialize STL model and generate lambda
-	if (geomModel == "convex")
-	{
-		convexBody model
-		(
-			mesh,
-			thrSurf,
-			intSpan,
-			sdBasedLambda,
-			surfMesh,
-			triSurfSearch
-		);
-		model.generateLambda(lambda);
-	}
-	else if (geomModel == "nonConvex")
-	{
-		nonConvexBody model
-		(
-			mesh,
-			thrSurf,
-			intSpan,
-			sdBasedLambda,
-			surfMesh,
-			triSurfSearch
-		);
-		model.generateLambda(lambda);
-	}
-	else
-	{
-		Info<< "geomModel " << geomModel << " not implemented" << endl;
-	}
+    // Initialize STL model and generate lambda
+    if (geomModel == "convex")
+    {
+        convexBody model
+        (
+            mesh,
+            thrSurf,
+            intSpan,
+            sdBasedLambda,
+            surfMesh,
+            triSurfSearch
+        );
+        model.generateLambda(lambda);
+    }
+    else if (geomModel == "nonConvex")
+    {
+        nonConvexBody model
+        (
+            mesh,
+            thrSurf,
+            intSpan,
+            sdBasedLambda,
+            surfMesh,
+            triSurfSearch
+        );
+        model.generateLambda(lambda);
+    }
+    else
+    {
+        Info<< "geomModel " << geomModel << " not implemented" << endl;
+    }
 
 
-	Info<< nl << "Writing lambda" << nl << endl;
+    Info<< nl << "Writing lambda" << nl << endl;
 
-	// Write lambda field
-	lambda.write();
+    // Write lambda field
+    lambda.write();
 
     Info<< "Finished generating in = "
         << runTime.elapsedCpuTime() << " s." << endl;
 
-	Info<< "End" << nl << endl;
+    Info<< "End" << nl << endl;
 
     return 0;
 }

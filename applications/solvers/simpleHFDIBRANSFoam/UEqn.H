@@ -83,7 +83,7 @@ else
 {
     error = max(mag(surface*(Ui - U))).value();
 }
-Info << "HFDIBRANS: Max error in U -> Ui is " << error << endl;
+Info<< "HFDIBRANS: Max error in U -> Ui is " << error << endl;
 
 // apply correction
 if (useNormSurface)

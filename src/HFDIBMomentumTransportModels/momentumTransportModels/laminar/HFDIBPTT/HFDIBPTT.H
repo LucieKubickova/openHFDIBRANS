@@ -57,7 +57,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class HFDIBPTT Declaration
+                          Class HFDIBPTT Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -110,7 +110,6 @@ public:
 
         //- Disallow default bitwise copy construction
         HFDIBPTT(const HFDIBPTT&) = delete;
-
 
 
     //- Destructor

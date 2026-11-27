@@ -24,18 +24,18 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::HFDIBRASModels::HFDIBKEpsilon
+    Foam::HFDIBRASModels::HFDIBKEpsilon
 
 Description
-	An implementation of the standard k-epsilon two-equation turbulence model.
+    An implementation of the standard k-epsilon two-equation turbulence model.
 
 SourceFiles
-	HFDIBKEpsilon.C
+    HFDIBKEpsilon.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -53,7 +53,7 @@ namespace HFDIBRASModels
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class HFDIBKEpsilon Declaration
+                        Class HFDIBKEpsilon Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -101,12 +101,12 @@ protected:
         virtual tmp<fvScalarMatrix> kSource() const;
         virtual tmp<fvScalarMatrix> epsilonSource() const;
         virtual void matrixManipulate
-		(
-			fvScalarMatrix& eqn,
-			volScalarField& phi,
-			volScalarField& surface,
-			volScalarField& lambda
-		);
+        (
+            fvScalarMatrix& eqn,
+            volScalarField& phi,
+            volScalarField& surface,
+            volScalarField& lambda
+        );
 
 
 public:
@@ -114,7 +114,7 @@ public:
     typedef typename BasicMomentumTransportModel::alphaField alphaField;
     typedef typename BasicMomentumTransportModel::rhoField rhoField;
     typedef typename BasicMomentumTransportModel::
-		transportModel transportModel;
+        transportModel transportModel;
 
 
     //- Runtime type information
@@ -182,7 +182,7 @@ public:
         }
 
         //- Solve the turbulence equations and correct
-		//- the turbulence viscosity
+        //- the turbulence viscosity
         virtual void correct();
 
         //- second image of the correct function to accept arguments

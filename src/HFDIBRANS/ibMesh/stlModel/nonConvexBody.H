@@ -24,19 +24,19 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::nonConvexBody
+    Foam::nonConvexBody
 
 Description
-	Class for the generation of a lambda field based on an STL file of a
-	non-convex body.
+    Class for the generation of a lambda field based on an STL file of a
+    non-convex body.
 
 SourceFiles
-	nonConvexBody.C
+    nonConvexBody.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -51,60 +51,60 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-						Class nonConvexBody Declaration
+                        Class nonConvexBody Declaration
 \*---------------------------------------------------------------------------*/
 
 class nonConvexBody
 :
-	public stlModel
+    public stlModel
 {
 
 private:
 
-	typedef DynamicList<label> DynamicLabelList;
+    typedef DynamicList<label> DynamicLabelList;
 
-	// Private Data
+    // Private Data
 
-		//- Bounding box
-		vector minBbox_;
-		vector maxBbox_;
+        //- Bounding box
+        vector minBbox_;
+        vector maxBbox_;
 
-	// Private Member Functions
+    // Private Member Functions
 
-		//- Find cells inside boundary box
-		labelList findBboxCells
-		(
-			label cellToCheck,
-			bool& isInsideBB,
-			List<DynamicLabelList>& bBoxCells,
-			Field<label>& visited
-		);
+        //- Find cells inside boundary box
+        labelList findBboxCells
+        (
+            label cellToCheck,
+            bool& isInsideBB,
+            List<DynamicLabelList>& bBoxCells,
+            Field<label>& visited
+        );
 
 
 public:
 
-	// Constructors
+    // Constructors
 
-		//- Construct from components
-		nonConvexBody
-		(
-			const fvMesh& mesh,
-			scalar thrSurf,
-			scalar intSpan,
-			bool sdBasedLambda,
-			autoPtr<triSurfaceMesh>& triSurfMesh,
-			autoPtr<triSurfaceSearch>& triSurfSearch
-		);
-
-
-	//- Destructor
-	virtual ~nonConvexBody();
+        //- Construct from components
+        nonConvexBody
+        (
+            const fvMesh& mesh,
+            scalar thrSurf,
+            scalar intSpan,
+            bool sdBasedLambda,
+            autoPtr<triSurfaceMesh>& triSurfMesh,
+            autoPtr<triSurfaceSearch>& triSurfSearch
+        );
 
 
-	// Member Functions
+    //- Destructor
+    virtual ~nonConvexBody();
 
-		//- Generate the lambda field based on an STL
-		virtual void generateLambda(volScalarField& lambda) override;
+
+    // Member Functions
+
+        //- Generate the lambda field based on an STL
+        virtual void generateLambda(volScalarField& lambda) override;
 };
 
 

@@ -24,19 +24,19 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::HFDIBRASModels::HFDIBKOmegaSST
+    Foam::HFDIBRASModels::HFDIBKOmegaSST
 
 Description
-	An implementation of the Menter SST k-omega two-equation turbulence model
-	asjusted for use with HFDIB.
+    An implementation of the Menter SST k-omega two-equation turbulence model
+    asjusted for use with HFDIB.
 
 SourceFiles
-	HFDIBKOmegaSST.C
+    HFDIBKOmegaSST.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -54,7 +54,7 @@ namespace HFDIBRASModels
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class HFDIBKOmegaSST Declaration
+                       Class HFDIBKOmegaSST Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -206,12 +206,12 @@ protected:
         ) const;
 
         virtual void matrixManipulate
-		(
-			fvScalarMatrix& eqn,
-			volScalarField& phi,
-			volScalarField& surface,
-			volScalarField& lambda
-		);
+        (
+            fvScalarMatrix& eqn,
+            volScalarField& phi,
+            volScalarField& surface,
+            volScalarField& lambda
+        );
 
 
 public:

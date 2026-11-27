@@ -24,18 +24,18 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::HFDIBRASModels::HFDIBKOmega
+    Foam::HFDIBRASModels::HFDIBKOmega
 
 Description
-	An implementation of the Wilcox k-omega two-equation turbulence model.
+    An implementation of the Wilcox k-omega two-equation turbulence model.
 
 SourceFiles
-	HFDIBKOmega.C
+    HFDIBKOmega.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -53,19 +53,19 @@ namespace HFDIBRASModels
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class HFDIBKOmega Declaration
+                         Class HFDIBKOmega Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicHFDIBMomentumTransportModel>
 class HFDIBKOmega
 :
     public eddyViscosity
-	<
-		HFDIBRASModel
-		<
-			BasicHFDIBMomentumTransportModel
-		>
-	>
+    <
+        HFDIBRASModel
+        <
+            BasicHFDIBMomentumTransportModel
+        >
+    >
 {
 
 protected:
@@ -110,12 +110,12 @@ protected:
         virtual tmp<fvScalarMatrix> kSource() const;
         virtual tmp<fvScalarMatrix> omegaSource() const;
         virtual void matrixManipulate
-		(
-			fvScalarMatrix& eqn,
-			volScalarField& phi,
-			volScalarField& surface,
-			volScalarField& lambda
-		);
+        (
+            fvScalarMatrix& eqn,
+            volScalarField& phi,
+            volScalarField& surface,
+            volScalarField& lambda
+        );
 
 
 public:
@@ -123,7 +123,7 @@ public:
     typedef typename BasicHFDIBMomentumTransportModel::alphaField alphaField;
     typedef typename BasicHFDIBMomentumTransportModel::rhoField rhoField;
     typedef typename BasicHFDIBMomentumTransportModel::
-		transportModel transportModel;
+        transportModel transportModel;
 
 
     //- Runtime type information
@@ -199,7 +199,7 @@ public:
         }
 
         //- Solve the turbulence equations and correct
-		//- the turbulence viscosity
+        //- the turbulence viscosity
         virtual void correct();
 
         //- second image of the correct function to accept arguments

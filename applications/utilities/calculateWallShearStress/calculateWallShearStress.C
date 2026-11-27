@@ -47,7 +47,7 @@ int main(int argc, char *argv[])
     #include "createMesh.H"
 
     // read the U field
-    Info << "Reading field U\n" << endl;
+    Info<< "Reading field U\n" << endl;
     volVectorField U
     (
         IOobject
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
     );
 
     // read the lambda field
-    Info << "Reading field lambda\n" << endl;
+    Info<< "Reading field lambda\n" << endl;
     volScalarField lambda
     (
         IOobject
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
     );
 
     // read the k field
-    Info << "Reading field k\n" << endl;
+    Info<< "Reading field k\n" << endl;
     volScalarField k
     (
         IOobject
@@ -107,7 +107,7 @@ int main(int argc, char *argv[])
     );
 
     // read the nut field
-    Info << "Reading field nut\n" << endl;
+    Info<< "Reading field nut\n" << endl;
     volScalarField nut
     (
         IOobject
@@ -160,15 +160,16 @@ int main(int argc, char *argv[])
 
     // write fields
     tauw.write();
-    
+
     volScalarField& nuti = HFDIBRANS.getNuti();
     volScalarField& uTaui = HFDIBRANS.getUTaui();
     nuti.write();
     uTaui.write();
 
-    Info << "End\n" << endl;
+    Info<< "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

@@ -1,4 +1,4 @@
-Info << "Reading field p\n" << endl;
+Info<< "Reading field p\n" << endl;
 volScalarField p
 (
     IOobject
@@ -12,7 +12,7 @@ volScalarField p
     mesh
 );
 
-Info << "Reading field U\n" << endl;
+Info<< "Reading field U\n" << endl;
 volVectorField U
 (
     IOobject
@@ -26,7 +26,7 @@ volVectorField U
     mesh
 );
 
-Info << "Creating field Ui\n" << endl;
+Info<< "Creating field Ui\n" << endl;
 volVectorField Ui
 (
     IOobject
@@ -40,7 +40,7 @@ volVectorField Ui
     U
 );
 
-Info << "Reading field lambda\n" << endl;
+Info<< "Reading field lambda\n" << endl;
 volScalarField lambda
 (
     IOobject
@@ -52,10 +52,10 @@ volScalarField lambda
         IOobject::AUTO_WRITE
     ),
     mesh,
-	dimensionedScalar("zero", dimless, 0.0)
+    dimensionedScalar("zero", dimless, 0.0)
 );
 
-Info << "Creating field surface\n" << endl;
+Info<< "Creating field surface\n" << endl;
 volScalarField surface
 (
     IOobject
@@ -70,7 +70,7 @@ volScalarField surface
     dimensionedScalar("zero",dimless,0)
 );
 
-Info << "Creating field normSurface\n" << endl;
+Info<< "Creating field normSurface\n" << endl;
 volSymmTensorField normSurface
 (
     IOobject
@@ -85,7 +85,7 @@ volSymmTensorField normSurface
     dimensionedSymmTensor("zero",dimless,symmTensor::zero)
 );
 
-Info << "Reading field f\n" << endl;
+Info<< "Reading field f\n" << endl;
 volVectorField f
 (
     IOobject
@@ -117,4 +117,4 @@ autoPtr<incompressible::HFDIBmomentumTransportModel> turbulence
 
 #include "createMRF.H"
 #include "createFvOptions.H"
-Info << endl;
+Info<< endl;

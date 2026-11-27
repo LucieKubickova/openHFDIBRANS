@@ -9,20 +9,22 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-	openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
+    (LGPL).
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    Everyone is permitted to copy and distribute verbatim copies of this
+    license document, but changing it is not allowed.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
+    This version of the GNU Lesser General Public License incorporates the
+    terms and conditions of version 3 of the GNU General Public License,
+    supplemented by the additional permissions listed below.
 
     You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
+    along with openHFDIBRANS. If not, see
+    <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::openHFDIBRANS
+    Foam::openHFDIBRANS
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
@@ -94,7 +96,7 @@ fvSchemes_
     thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
     assignNut_ = HFDIBDEMDict_.lookupOrDefault<bool>("assignNut", false);
 
-	// read fvSchemes
+    // read fvSchemes
     HFDIBOuterSchemes_ = fvSchemes_.subDict("HFDIBSchemes").subDict("outerSchemes");
 
     // identify boundary cells
@@ -130,10 +132,12 @@ fvSchemes_
     }
 }
 
+
 //---------------------------------------------------------------------------//
 openHFDIBRANS::~openHFDIBRANS()
 {
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::computeUi
@@ -242,6 +246,7 @@ void openHFDIBRANS::computeUi
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::computeKi
 (
@@ -329,6 +334,7 @@ void openHFDIBRANS::computeKi
 
     // TODO: blended interpolation
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::computeTi
@@ -438,6 +444,7 @@ void openHFDIBRANS::computeTi
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::updateUTau
 (
@@ -446,6 +453,7 @@ void openHFDIBRANS::updateUTau
 {
     ibDirichletBCs_->updateUTauAtIB(k);
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctNut
@@ -487,6 +495,7 @@ void openHFDIBRANS::correctNut
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctAlphat
 (
@@ -524,6 +533,7 @@ void openHFDIBRANS::correctAlphat
         }
     }
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctOmegaG
@@ -650,6 +660,7 @@ void openHFDIBRANS::correctOmegaG
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctEpsilonG
 (
@@ -758,6 +769,7 @@ void openHFDIBRANS::correctEpsilonG
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::setScalarInSolid
 (
@@ -776,6 +788,7 @@ void openHFDIBRANS::setScalarInSolid
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctAlphaInSolid
 (
@@ -791,6 +804,7 @@ void openHFDIBRANS::correctAlphaInSolid
         }
     }
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::createBaseSurface
@@ -831,6 +845,7 @@ void openHFDIBRANS::createBaseSurface
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::updateSurface
 (
@@ -850,6 +865,7 @@ void openHFDIBRANS::updateSurface
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctSurfaceByNormal
 (
@@ -861,6 +877,7 @@ void openHFDIBRANS::correctSurfaceByNormal
     ibInterpolation_->correctSurfaceByNormal(normSurface, surface, bodyOnLimit);
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::calculateSurfaceArea
 (
@@ -868,6 +885,7 @@ void openHFDIBRANS::calculateSurfaceArea
 {
     ibInterpolation_->calculateSurfArea();
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::calculateWallShearStress
@@ -879,6 +897,7 @@ void openHFDIBRANS::calculateWallShearStress
 {
     ibDirichletBCs_->calculateWallShearStress(tauw, U, nu);
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::calculateForces
@@ -893,6 +912,7 @@ void openHFDIBRANS::calculateForces
     ibDirichletBCs_->calculateForces(fN, fT, tauw, p, forceDict);
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::calculateForceCoeffs
 (
@@ -906,6 +926,7 @@ void openHFDIBRANS::calculateForceCoeffs
     ibDirichletBCs_->calculateForceCoeffs(Cl, Cd, fN, fT, forceDict);
 }
 
+
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::correctY
 (
@@ -916,6 +937,7 @@ void openHFDIBRANS::correctY
     ibInterpolation_->correctYInBoundaryCells(y, useYEff_);
     ibMesh_->correctY(y, recreate);
 }
+
 
 //---------------------------------------------------------------------------//
 void openHFDIBRANS::bound
@@ -935,5 +957,6 @@ void openHFDIBRANS::bound
         phi[cellI] = max(phi[cellI], phiMin.value());
     }
 }
+
 
 // ************************************************************************* //

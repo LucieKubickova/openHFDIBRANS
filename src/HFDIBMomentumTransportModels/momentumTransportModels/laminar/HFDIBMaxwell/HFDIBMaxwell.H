@@ -70,7 +70,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class HFDIBMaxwell Declaration
+                        Class HFDIBMaxwell Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>

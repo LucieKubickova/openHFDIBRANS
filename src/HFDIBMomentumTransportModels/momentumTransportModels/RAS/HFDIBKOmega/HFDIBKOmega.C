@@ -26,7 +26,7 @@ License
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -81,13 +81,14 @@ tmp<fvScalarMatrix> HFDIBKOmega<BasicMomentumTransportModel>::omegaSource
     );
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKOmega<BasicMomentumTransportModel>::matrixManipulate
 (
     fvScalarMatrix& eqn,
     volScalarField& phi,
     volScalarField& surface,
-	volScalarField& lambda
+    volScalarField& lambda
 )
 {
     DynamicList<label> cells;
@@ -107,6 +108,7 @@ void HFDIBKOmega<BasicMomentumTransportModel>::matrixManipulate
 
     eqn.setValues(UCells, UPhis);
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -272,7 +274,7 @@ HFDIBKOmega<BasicMomentumTransportModel>::HFDIBKOmega
     HFDIBRASDict.lookup("disGSurfaceType") >> omegaGSurfaceType_;
     kBoundaryValue_ = readScalar(HFDIBRASDict.lookup("kBoundaryValue"));
     omegaGBoundaryValue_ =
-		readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
+        readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
     useKQ_ = HFDIBRASDict.lookupOrDefault<bool>("useKSource", true);
 
     // bound
@@ -311,7 +313,7 @@ bool HFDIBKOmega<BasicMomentumTransportModel>::read()
 template<class BasicMomentumTransportModel>
 void HFDIBKOmega<BasicMomentumTransportModel>::correct
 (
-	openHFDIBRANS& HFDIBRANS
+    openHFDIBRANS& HFDIBRANS
 )
 {
     if (!this->turbulence_)
@@ -334,11 +336,11 @@ void HFDIBKOmega<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: create surface for omega
     HFDIBRANS.createBaseSurface
-	(
-		omegaGSurface_,
-		omegaGSurfaceType_,
-		omegaGBoundaryValue_
-	);
+    (
+        omegaGSurface_,
+        omegaGSurfaceType_,
+        omegaGBoundaryValue_
+    );
     HFDIBRANS.updateSurface(omegaGSurface_, omegaGSurfaceType_, omegaGBoundaryValue_);
     omegaGSurface_.correctBoundaryConditions();
 
@@ -387,12 +389,12 @@ void HFDIBKOmega<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: matrix manipulate
     matrixManipulate
-	(
-		omegaEqn.ref(),
-		omega_,
-		omegaGSurface_,
-		HFDIBRANS.getLambda()
-	);
+    (
+        omegaEqn.ref(),
+        omega_,
+        omegaGSurface_,
+        HFDIBRANS.getLambda()
+    );
 
     solve(omegaEqn);
     fvOptions.correct(omega_);
@@ -440,8 +442,8 @@ void HFDIBKOmega<BasicMomentumTransportModel>::correct
     // HFDIBRANS: correction
     if (useKQ_)
     {
-        Info << "HFDIBRANS: Max error in k -> ki is "
-			 << (max(kSurface_*(ki_ - k_)).value()) << endl;
+        Info<< "HFDIBRANS: Max error in k -> ki is "
+             << (max(kSurface_*(ki_ - k_)).value()) << endl;
         k_ += 1.0*kSurface_*(ki_ - k_);
     }
 
@@ -453,11 +455,13 @@ void HFDIBKOmega<BasicMomentumTransportModel>::correct
     this->nut_.correctBoundaryConditions();
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKOmega<BasicMomentumTransportModel>::correct()
 {
-    Info << "HFDIBKOmega::correct() not implemented" << endl;
+    Info<< "HFDIBKOmega::correct() not implemented" << endl;
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

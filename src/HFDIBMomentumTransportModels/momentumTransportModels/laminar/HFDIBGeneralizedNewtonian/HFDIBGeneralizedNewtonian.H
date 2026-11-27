@@ -47,7 +47,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                    Class HFDIBGeneralizedNewtonian Declaration
+                  Class HFDIBGeneralizedNewtonian Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>

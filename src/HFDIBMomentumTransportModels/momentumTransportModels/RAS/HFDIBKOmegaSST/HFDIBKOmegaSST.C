@@ -26,7 +26,7 @@ License
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -81,6 +81,7 @@ HFDIBKOmegaSST<BasicMomentumTransportModel>::HFDIBKOmegaSST::F1
     return tanh(pow4(arg1));
 }
 
+
 template<class BasicMomentumTransportModel>
 tmp<volScalarField>
 HFDIBKOmegaSST<BasicMomentumTransportModel>::HFDIBKOmegaSST::
@@ -106,6 +107,7 @@ F2() const
     return tanh(sqr(arg2));
 }
 
+
 template<class BasicMomentumTransportModel>
 tmp<volScalarField>
 HFDIBKOmegaSST<BasicMomentumTransportModel>::HFDIBKOmegaSST::
@@ -126,6 +128,7 @@ F3() const
 
     return 1 - tanh(pow4(arg3));
 }
+
 
 template<class BasicMomentumTransportModel>
 tmp<volScalarField>
@@ -217,6 +220,7 @@ HFDIBKOmegaSST<BasicMomentumTransportModel>::omegaSource() const
     );
 }
 
+
 template<class BasicMomentumTransportModel>
 tmp<fvScalarMatrix>
 HFDIBKOmegaSST<BasicMomentumTransportModel>::Qsas
@@ -236,13 +240,14 @@ HFDIBKOmegaSST<BasicMomentumTransportModel>::Qsas
     );
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKOmegaSST<BasicMomentumTransportModel>::matrixManipulate
 (
     fvScalarMatrix& eqn,
     volScalarField& phi,
     volScalarField& surface,
-	volScalarField& lambda
+    volScalarField& lambda
 )
 {
     DynamicList<label> cells;
@@ -262,6 +267,7 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::matrixManipulate
 
     eqn.setValues(UCells, UPhis);
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -513,7 +519,7 @@ HFDIBKOmegaSST<BasicMomentumTransportModel>::HFDIBKOmegaSST
     HFDIBRASDict.lookup("disGSurfaceType") >> omegaGSurfaceType_;
     kBoundaryValue_ = readScalar(HFDIBRASDict.lookup("kBoundaryValue"));
     omegaGBoundaryValue_
-		= readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
+        = readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
     useKQ_ = HFDIBRASDict.lookupOrDefault<bool>("useKSource", true);
     correctFs_ = HFDIBRASDict.lookupOrDefault<bool>("correctFs", true);
 
@@ -587,11 +593,11 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
 
     // HFDIBRANS: create surface for omega
     HFDIBRANS.createBaseSurface
-	(
-		omegaGSurface_,
-		omegaGSurfaceType_,
-		omegaGBoundaryValue_
-	);
+    (
+        omegaGSurface_,
+        omegaGSurfaceType_,
+        omegaGBoundaryValue_
+    );
     HFDIBRANS.updateSurface(omegaGSurface_, omegaGSurfaceType_, omegaGBoundaryValue_);
     omegaGSurface_.correctBoundaryConditions();
 
@@ -661,7 +667,7 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
       - fvm::SuSp
         (
             alpha()*rho()*(F1() - scalar(1))*CDkOmega()/omega_(),
-			// NOTE: what is the difference between F1 and F1()
+            // NOTE: what is the difference between F1 and F1()
             omega_
         )
       + Qsas(S2(), gamma, beta)
@@ -675,12 +681,12 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
 
     // HFDIBRANS: matrix manipulate
     matrixManipulate
-	(
-		omegaEqn.ref(),
-		omega_,
-		omegaGSurface_,
-		HFDIBRANS.getLambda()
-	);
+    (
+        omegaEqn.ref(),
+        omega_,
+        omegaGSurface_,
+        HFDIBRANS.getLambda()
+    );
 
     solve(omegaEqn);
     fvOptions.correct(omega_);
@@ -728,8 +734,8 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
     // HFDIBRANS: correction
     if (useKQ_)
     {
-        Info << "HFDIBRANS: Max error in k -> ki is "
-			 << (max(kSurface_*(ki_ - k_)).value()) << endl;
+        Info<< "HFDIBRANS: Max error in k -> ki is "
+             << (max(kSurface_*(ki_ - k_)).value()) << endl;
         k_ += 1.0*kSurface_*(ki_ - k_);
     }
 
@@ -741,11 +747,13 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
     this->nut_.correctBoundaryConditions();
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct()
 {
-    Info << "HFDIBKOmegaSST::correct() not implemented" << endl;
+    Info<< "HFDIBKOmegaSST::correct() not implemented" << endl;
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

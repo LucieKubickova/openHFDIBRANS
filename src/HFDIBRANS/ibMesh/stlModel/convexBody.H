@@ -24,19 +24,19 @@ License
     <http://www.gnu.org/licenses/lgpl.html>.
 
 Class
-	Foam::convexBody
+    Foam::convexBody
 
 Description
-	Class for the generation of a lambda field based on an STL file of a convex
-	body.
+    Class for the generation of a lambda field based on an STL file of a convex
+    body.
 
 SourceFiles
-	convexBody.C
+    convexBody.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -56,50 +56,50 @@ namespace Foam
 
 class convexBody
 :
-	public stlModel
+    public stlModel
 {
 
 private:
 
-	typedef DynamicList<label> DynamicLabelList;
+    typedef DynamicList<label> DynamicLabelList;
 
-	// Private Member Functions
+    // Private Member Functions
 
-		//- Find a cell inside body
-		label findCellInBody();
+        //- Find a cell inside body
+        label findCellInBody();
 
-		//- Find potent surface cells
-		DynamicLabelList findPotentSurfCells
-		(
-			volScalarField& lambda,
-			HashTable<bool, label, Hash<label>>& cellInside
-		);
+        //- Find potent surface cells
+        DynamicLabelList findPotentSurfCells
+        (
+            volScalarField& lambda,
+            HashTable<bool, label, Hash<label>>& cellInside
+        );
 
 
 public:
 
-	// Constructors
+    // Constructors
 
-		//- Construct from components
-		convexBody
-		(
-			const fvMesh& mesh,
-			scalar thrSurf,
-			scalar intSpan,
-			bool sdBasedLambda,
-			autoPtr<triSurfaceMesh>& triSurfMesh,
-			autoPtr<triSurfaceSearch>& triSurfSearch
-		);
-
-
-	//- Destructor
-	virtual ~convexBody();
+        //- Construct from components
+        convexBody
+        (
+            const fvMesh& mesh,
+            scalar thrSurf,
+            scalar intSpan,
+            bool sdBasedLambda,
+            autoPtr<triSurfaceMesh>& triSurfMesh,
+            autoPtr<triSurfaceSearch>& triSurfSearch
+        );
 
 
-	// Member Functions
+    //- Destructor
+    virtual ~convexBody();
 
-		//- Generate the lambda field based on an STL
-		virtual void generateLambda(volScalarField& lambda) override;
+
+    // Member Functions
+
+        //- Generate the lambda field based on an STL
+        virtual void generateLambda(volScalarField& lambda) override;
 };
 
 

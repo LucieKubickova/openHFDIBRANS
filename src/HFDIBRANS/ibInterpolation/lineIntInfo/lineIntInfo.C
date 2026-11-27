@@ -6,22 +6,24 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
+    (LGPL).
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    Everyone is permitted to copy and distribute verbatim copies of this
+    license document, but changing it is not allowed.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
+    This version of the GNU Lesser General Public License incorporates the
+    terms and conditions of version 3 of the GNU General Public License,
+    supplemented by the additional permissions listed below.
 
     You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
+    along with openHFDIBRANS. If not, see
+    <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamspace
+InNamespace
     Foam
 
 Contributors
@@ -71,8 +73,8 @@ void lineIntInfo::setIntpInfo
     List<DynamicList<vector>> ibNormalsToSolve(Pstream::nProcs()); // Note (LK): dunno if to include this as a part of the intPoint struct
     List<DynamicList<intPoint>> intPointsToSolve(Pstream::nProcs());
 
-    // save the first interpolation point 
-    forAll (ibCells_, sCell)
+    // save the first interpolation point
+    forAll(ibCells_, sCell)
     {
         // get surface cell label
         label cellI = ibCells_[sCell];
@@ -96,7 +98,7 @@ void lineIntInfo::setIntpInfo
     }
 
     // go by orders
-    for(label i = 0; i < ORDER; ++i)
+    for (label i = 0; i < ORDER; ++i)
     {
         // lists to send
         List<DynamicList<point>> ibPointsToSend(Pstream::nProcs());
@@ -122,7 +124,7 @@ void lineIntInfo::setIntpInfo
 
                 do {
                     cPoint += ibNormalsToSolve[proci][iInfo]*intDist;
-                } while(ibMesh_.pointInCell(cPoint, cIntPoint.iCell_));
+                } while (ibMesh_.pointInCell(cPoint, cIntPoint.iCell_));
 
                 // new interpolation points
                 intPoint nIntPoint = findIntPoint(cIntPoint, cPoint);
@@ -184,7 +186,7 @@ void lineIntInfo::setIntpInfo
                 // get face label
                 label faceI = intPointsRecv[proci][iInfo].iCell_;
                 label cellI(0);
-                
+
                 // get cell label
                 forAll(mesh_.boundaryMesh(), patchi)
                 {
@@ -234,7 +236,7 @@ void lineIntInfo::setIntpInfo
         // return solved interpolation points to processor of origin
         List<DynamicList<intPoint>> intPointsSolved(Pstream::nProcs());
         returnSolvedIntPoints(intPointsToCont, intPointsRecv, intPointsSolved);
-        
+
         // save solved points
         for (label proci = 0; proci < Pstream::nProcs(); proci++)
         {
@@ -286,6 +288,7 @@ void lineIntInfo::setIntpInfo
     }
 }
 
+
 //---------------------------------------------------------------------------//
 void lineIntInfo::correctIntPoint
 (
@@ -293,14 +296,14 @@ void lineIntInfo::correctIntPoint
     intPoint& cPoint
 )
 {
-    if(cPoint.iProc_ != Pstream::myProcNo())
+    if (cPoint.iProc_ != Pstream::myProcNo())
     {
         return;
     }
 
     vector closestPoint = ibMesh_.getClosestPoint(ibPoint, cPoint);
 
-    if(ibMesh_.pointInCell(closestPoint, cPoint.iCell_))
+    if (ibMesh_.pointInCell(closestPoint, cPoint.iCell_))
     {
         cPoint.iPoint_ = closestPoint;
     }
@@ -308,7 +311,7 @@ void lineIntInfo::correctIntPoint
     {
         const labelList& cellFaces(mesh_.cells()[cPoint.iCell_]);
 
-        forAll (cellFaces, fi)
+        forAll(cellFaces, fi)
         {
             const face faceI = mesh_.faces()[cellFaces[fi]];
             vector dir = closestPoint - cPoint.iPoint_;
@@ -319,12 +322,12 @@ void lineIntInfo::correctIntPoint
                 mesh_.points()
             );
 
-            if(pHit.hit())
+            if (pHit.hit())
             {
                 vector newP = 0.95*(pHit.hitPoint() - cPoint.iPoint_);
                 newP += cPoint.iPoint_;
 
-                if(ibMesh_.pointInCell(newP, cPoint.iCell_))
+                if (ibMesh_.pointInCell(newP, cPoint.iCell_))
                 {
                     cPoint.iPoint_ = newP;
                     break;
@@ -334,6 +337,7 @@ void lineIntInfo::correctIntPoint
     }
 }
 
+
 //---------------------------------------------------------------------------//
 intPoint lineIntInfo::findIntPoint
 (
@@ -341,7 +345,7 @@ intPoint lineIntInfo::findIntPoint
     point& endP
 )
 {
-    if(fromP.iPoint_ == endP)
+    if (fromP.iPoint_ == endP)
     {
         return intPoint();
     }
@@ -355,12 +359,12 @@ intPoint lineIntInfo::findIntPoint
         fromP.oLabel_
     );
 
-    if(fromP.iProc_ == Pstream::myProcNo())
+    if (fromP.iProc_ == Pstream::myProcNo())
     {
         label faceInDir = -1;
         label kMax(100);
         label kI(0);
-        while(!ibMesh_.pointInCell(retP.iPoint_, retP.iCell_))
+        while (!ibMesh_.pointInCell(retP.iPoint_, retP.iCell_))
         {
             //~ faceInDir = ibMesh_.getFaceInDir(retP, faceInDir);
             vector dir = retP.iPoint_ - mesh_.C()[retP.iCell_];
@@ -398,7 +402,7 @@ intPoint lineIntInfo::findIntPoint
             kI++;
             if (kI > kMax)
             {
-                Info << "Missing cell to interpolation point " << retP.iPoint_ << " starting from " << fromP.iPoint_ << endl;
+                Info<< "Missing cell to interpolation point " << retP.iPoint_ << " starting from " << fromP.iPoint_ << endl;
                 retP.iProc_ = -1;
                 return retP;
             }
@@ -409,6 +413,7 @@ intPoint lineIntInfo::findIntPoint
 
     return retP;
 }
+
 
 //---------------------------------------------------------------------------//
 void lineIntInfo::sendAndRecvIntPoints
@@ -462,6 +467,7 @@ void lineIntInfo::sendAndRecvIntPoints
     pBufsIntPoints.clear();
 }
 
+
 //---------------------------------------------------------------------------//
 void lineIntInfo::returnSolvedIntPoints
 (
@@ -479,7 +485,7 @@ void lineIntInfo::returnSolvedIntPoints
             // get the label of the processor of origin
             label oProc = intPointsToCont[proci][iInfo].oProc_;
 
-            // save to solved 
+            // save to solved
             if (Pstream::myProcNo() == oProc)
             {
                 intPointsSolved[oProc].append(intPointsToCont[proci][iInfo]);
@@ -497,7 +503,7 @@ void lineIntInfo::returnSolvedIntPoints
             // get the label of the processor of origin
             label oProc = intPointsRecv[proci][iInfo].oProc_;
 
-            // save to solved 
+            // save to solved
             if (Pstream::myProcNo() == oProc)
             {
                 intPointsSolved[oProc].append(intPointsRecv[proci][iInfo]);
@@ -537,5 +543,6 @@ void lineIntInfo::returnSolvedIntPoints
 
     pBufsIntPoints.clear();
 }
+
 
 //---------------------------------------------------------------------------//

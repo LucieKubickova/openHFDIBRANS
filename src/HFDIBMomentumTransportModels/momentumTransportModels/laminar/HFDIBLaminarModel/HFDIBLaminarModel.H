@@ -43,7 +43,7 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class HFDIBLaminarModel Declaration
+                      Class HFDIBLaminarModel Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicHFDIBMomentumTransportModel>
