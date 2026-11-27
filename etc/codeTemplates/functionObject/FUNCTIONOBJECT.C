@@ -30,6 +30,8 @@ License
 #include "fvMesh.H"
 #include "addToRunTimeSelectionTable.H"
 
+using namespace Foam;
+
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 namespace Foam
@@ -44,7 +46,7 @@ namespace functionObjects
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::functionObjects::FUNCTIONOBJECT::FUNCTIONOBJECT
+functionObjects::FUNCTIONOBJECT::FUNCTIONOBJECT
 (
     const word& name,
     const Time& runTime,
@@ -62,13 +64,13 @@ Foam::functionObjects::FUNCTIONOBJECT::FUNCTIONOBJECT
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
-Foam::functionObjects::FUNCTIONOBJECT::~FUNCTIONOBJECT()
+functionObjects::FUNCTIONOBJECT::~FUNCTIONOBJECT()
 {}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-bool Foam::functionObjects::FUNCTIONOBJECT::read(const dictionary& dict)
+bool functionObjects::FUNCTIONOBJECT::read(const dictionary& dict)
 {
     dict.readIfPresent("wordData", wordData_);
     dict.lookup("scalarData") >> scalarData_;
@@ -78,19 +80,19 @@ bool Foam::functionObjects::FUNCTIONOBJECT::read(const dictionary& dict)
 }
 
 
-bool Foam::functionObjects::FUNCTIONOBJECT::execute()
+bool functionObjects::FUNCTIONOBJECT::execute()
 {
     return true;
 }
 
 
-bool Foam::functionObjects::FUNCTIONOBJECT::end()
+bool functionObjects::FUNCTIONOBJECT::end()
 {
     return true;
 }
 
 
-bool Foam::functionObjects::FUNCTIONOBJECT::write()
+bool functionObjects::FUNCTIONOBJECT::write()
 {
     return true;
 }
