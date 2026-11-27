@@ -38,4 +38,7 @@ cd $cwd/applications/utilities/correctLambdaBoundary
 cd $cwd/applications/utilities/alphatJayatillekeWallFunction
 ./Allwmake
 
+mkdir -p "$FOAM_USER_APPBIN"
+ln -sf "$cwd/bin/tools/foamStyle" "$FOAM_USER_APPBIN/foamStyle"
+
 cd $cwd

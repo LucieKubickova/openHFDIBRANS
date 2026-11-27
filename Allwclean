@@ -38,4 +38,6 @@ cd $cwd/applications/utilities/correctLambdaBoundary
 cd $cwd/applications/utilities/alphatJayatillekeWallFunction
 ./Allwclean
 
+rm -f "$FOAM_USER_APPBIN/foamStyle"
+
 cd $cwd
