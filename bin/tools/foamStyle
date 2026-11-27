@@ -1,5 +1,29 @@
 #!/usr/bin/env python3
-# -----------------------------------------------------------------------------
+#------------------------------------------------------------------------------
+#                        _   _ ____ ____ _____ _____ _____ _____ _    _  _____
+#                       | | | |  __|  _ \_   _|  __ \  __ \  _  \ \  | |/  _  \
+#  ___  _ __   ___ _ __ | |_| | |_ | | | || | | |_/ / |_/ / |_| |  \ | |  |_|_/
+# / _ \| '_ \ / _ \ '_ \|  _  |  _|| | | || | |  __ \  _ ||  _  | \ \| |\___  \
+#| (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_| |
+# \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
+#      | |                    H ybrid F ictitious D omain - I mmersed B oundary
+#      |_|                   with R eynolds A veraged N avier S tokes equations
+#------------------------------------------------------------------------------
+# License
+#     openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
+#     (LGPL).
+#
+#     Everyone is permitted to copy and distribute verbatim copies of this
+#     license document, but changing it is not allowed.
+#
+#     This version of the GNU Lesser General Public License incorporates the
+#     terms and conditions of version 3 of the GNU General Public License,
+#     supplemented by the additional permissions listed below.
+#
+#     You should have received a copy of the GNU Lesser General Public License
+#     along with openHFDIBRANS. If not, see
+#     <http://www.gnu.org/licenses/lgpl.html>.
+#
 # Script
 #     foamStyle
 #
@@ -40,7 +64,7 @@
 #     "mypy --strict"; keep annotations in the typing.List/Tuple/Dict form
 #     so that older interpreters can still run the script.
 #
-# -----------------------------------------------------------------------------
+#------------------------------------------------------------------------------
 
 import difflib
 import os
@@ -1032,9 +1056,16 @@ def collect(paths: List[str]) -> List[str]:
             and (explicit or not any(x in "/" + f for x in EXCLUDE))]
 
 
+HELP_TAG_RE = re.compile(r"^[A-Z][A-Za-z]*( [a-z]+)?$")
+
+
 def print_help() -> None:
-    """Print the leading comment block of this script without the shebang,
-    the separator lines and the '#' comment markers."""
+    """Print the documentation sections of this script's leading comment
+    block: everything before the first section tag (banner, ASCII art) and
+    the License section are skipped, as are separator lines and the '#'
+    comment markers."""
+    printing = False
+    out: List[str] = []
     with open(os.path.realpath(__file__), encoding="utf-8") as f:
         for line in f:
             if line.startswith("#!"):
@@ -1042,10 +1073,16 @@ def print_help() -> None:
             if not line.startswith("#"):
                 break
             text = line[1:].rstrip()
-            if text.startswith(" -----"):
+            text = text[1:] if text.startswith(" ") else text
+            if text and set(text) == {"-"}:
                 continue
-            print(text[1:] if text.startswith(" ") else text)
-
+            if HELP_TAG_RE.match(text):
+                printing = text != "License"
+            if printing:
+                out.append(text)
+    while out and not out[-1]:
+        out.pop()
+    print("\n".join(out))
 
 def parse_codes(arg: str) -> List[str]:
     return [c.strip() for c in arg.split(",") if c.strip()]
@@ -1107,3 +1144,5 @@ def main(argv: List[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+#------------------------------------------------------------------------------
