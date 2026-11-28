@@ -40,44 +40,6 @@ Contributors
 
 using namespace Foam;
 
-// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
-
-stlModel::stlModel
-(
-    const fvMesh& mesh,
-    scalar thrSurf,
-    scalar intSpan,
-    bool sdBasedLambda,
-    autoPtr<triSurfaceMesh>& triSurfMesh,
-    autoPtr<triSurfaceSearch>& triSurfSearch
-)
-:
-    mesh_(mesh),
-    thrSurf_(thrSurf),
-    intSpan_(intSpan),
-    sdBasedLambda_(sdBasedLambda),
-    triSurfMesh_(triSurfMesh),
-    triSurfSearch_(triSurfSearch),
-    geometricD_(mesh_.geometricD()),
-    meshBounds_(mesh_.points(), false),
-    cellToStart_(0),
-    cellPoints_(mesh_.nCells())
-{
-    internalCells_.setSize(Pstream::nProcs());
-
-    cellPoints_.setSize(mesh_.nCells());
-    forAll(mesh.C(), cellI)
-    {
-        cellPoints_[cellI] = mesh_.cellPoints()[cellI];
-    }
-}
-
-
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
-
-stlModel::~stlModel()
-{}
-
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
 void stlModel::classifyCell
@@ -222,6 +184,44 @@ void stlModel::findProcBoundaryCells
     }
 }
 
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+stlModel::stlModel
+(
+    const fvMesh& mesh,
+    scalar thrSurf,
+    scalar intSpan,
+    bool sdBasedLambda,
+    autoPtr<triSurfaceMesh>& triSurfMesh,
+    autoPtr<triSurfaceSearch>& triSurfSearch
+)
+:
+    mesh_(mesh),
+    thrSurf_(thrSurf),
+    intSpan_(intSpan),
+    sdBasedLambda_(sdBasedLambda),
+    triSurfMesh_(triSurfMesh),
+    triSurfSearch_(triSurfSearch),
+    geometricD_(mesh_.geometricD()),
+    meshBounds_(mesh_.points(), false),
+    cellToStart_(0),
+    cellPoints_(mesh_.nCells())
+{
+    internalCells_.setSize(Pstream::nProcs());
+
+    cellPoints_.setSize(mesh_.nCells());
+    forAll(mesh.C(), cellI)
+    {
+        cellPoints_[cellI] = mesh_.cellPoints()[cellI];
+    }
+}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+stlModel::~stlModel()
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
