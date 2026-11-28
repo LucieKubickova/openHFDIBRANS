@@ -59,7 +59,7 @@ ibMesh::ibMesh
         )
     )
 {
-    // read HFDIBDEM dictionary
+    // Read HFDIBDEM dictionary
     stlName_ = HFDIBDEMDict_.lookupOrDefault<word>("stlName", "");
     cellSizeType_ =
         HFDIBDEMDict_.lookupOrDefault<word>("cellSizeType", "volumeRoot");
@@ -78,7 +78,7 @@ ibMesh::ibMesh
 
     if (!stlName_.empty())
     {
-        // read stl
+        // Read stl
         bodySurfMesh_.reset
         (
             new triSurfaceMesh
@@ -435,7 +435,7 @@ vector ibMesh::getClosestPoint
 
     vector dirToC = mesh_.C()[cPoint.iCell_] - ibPoint;
 
-    return ibPoint + dir*(dirToC&dir);
+    return ibPoint + dir*(dirToC & dir);
 }
 
 
@@ -458,15 +458,15 @@ scalar ibMesh::createCutCellAndSurface
         scalar yOrtho = cCellSurf.yOrtho();
         // Note (LK): creates the cut cell itself, should be as constructor
 
-        // if the cell is uncut skip
+        // If the cell is uncut skip
         if (cCellSurf.faces().size() == 0)
         {
             Info<< "Warning: Uncut surface cell" << endl;
             return 0.0;
         }
 
-        // get area of cut face
-        sArea = mag(cCellSurf.Sf()[cCellSurf.Sf().size()-1]);
+        // Get area of cut face
+        sArea = mag(cCellSurf.Sf()[cCellSurf.Sf().size() - 1]);
         // Note (LK): should be always the last one
     }
 
@@ -593,8 +593,8 @@ scalar ibMesh::createCutCellAndSurface
             forAll(uniquePoints, pI)
             {
                 point p0 = uniquePoints[pI % 4];
-                point p1 = uniquePoints[(pI+1) % 4];
-                point p2 = uniquePoints[(pI+2) % 4];
+                point p1 = uniquePoints[(pI + 1) % 4];
+                point p2 = uniquePoints[(pI + 2) % 4];
                 sArea += calculateTriangleArea(p0, p1, p2);
             }
 
@@ -627,7 +627,7 @@ scalar ibMesh::calculateTriangleArea
     point p2
 )
 {
-    return mag(0.5*((p1 - p0)^(p2 - p1)));
+    return mag(0.5*((p1 - p0) ^ (p2 - p1)));
 }
 
 
@@ -796,8 +796,8 @@ void ibMesh::getClosestPointAndNormal
     }
     else
     {
-        //~ FatalError << "Missing the closest point from " << startPoint << " to " << stlName_ << exit(FatalError);
-        Info<< "Missing the closest point from " << startPoint << " to " << stlName_ << endl;
+        Info<< "Missing the closest point from " << startPoint
+            << " to " << stlName_ << endl;
     }
 }
 
@@ -854,7 +854,13 @@ scalar ibMesh::getCellSize
         vector boundSize = boundMax - boundMin;
 
         // get surface normal but in absolute values
-        vector absSurfNorm = vector(mag(surfNorm.x()), mag(surfNorm.y()), mag(surfNorm.z()));
+        vector absSurfNorm =
+            vector
+            (
+                mag(surfNorm.x()),
+                mag(surfNorm.y()),
+                mag(surfNorm.z())
+            );
 
         // get cell size in direction of surface normal
         cellSize = mag(boundSize & absSurfNorm);
@@ -884,14 +890,13 @@ void ibMesh::correctY
     {
         return;
     }
-
     else
     {
         yCorrected_ = true;
     }
 
     // set search distance span
-    vector sDSpan(4.0*(mesh_.bounds().max()-mesh_.bounds().min()));
+    vector sDSpan(4.0*(mesh_.bounds().max() - mesh_.bounds().min()));
 
     // loop over all cells
     forAll(y, cellI)

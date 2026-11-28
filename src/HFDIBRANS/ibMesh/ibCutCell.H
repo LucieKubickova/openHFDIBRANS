@@ -23,14 +23,18 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::ibCutCell
 
 Description
     cutCell class to be used for hfdibRANS turbulence models
 
+SourceFiles
+    ibCutCell.C
+
 Contributors
     Martin Isoz (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef ibCutCell_H
@@ -41,83 +45,94 @@ Contributors
 
 namespace Foam
 {
-//---------------------------------------------------------------------------//
+
+/*---------------------------------------------------------------------------*\
+                          Class ibCutCell Declaration
+\*---------------------------------------------------------------------------*/
+
 class ibCutCell
 {
-    private:
+    // Private Data
 
-    // Private data types ------------------------------------------
-    const fvMesh& mesh_;
+        const fvMesh& mesh_;
 
-    const vector& surfNorm_;
-    const point& surfPoint_;
-    const cell& inCell_;
-
-
-    //~ DynamicList<point> v_;
-    DynamicList<DynamicList<point>> v_;
+        const vector& surfNorm_;
+        const point& surfPoint_;
+        const cell& inCell_;
 
 
-    //~ faceList faces_;
-    //~ DynamicList<List<label>> faces_;                                           //face class is too complicated
-    DynamicList<DynamicList<point>> faces_;                                           //face class is too complicated
-    List<vector> faceCentres_;
-    List<vector> faceAreas_;
+        //~ DynamicList<point> v_;
+        DynamicList<DynamicList<point>> v_;
 
-    vector C_;                                                          //cutCell centre
-    scalar V_;                                                          //cutCell volume
-    vector CIn_;                                                        //input cell centre
-    scalar VIn_;                                                        //input cell volume
 
-    label type_;                                                        //-1 .. in, 1 .. out, 0 .. cut
-    label nCutFaces_;
+        //~ faceList faces_;
+        //~ DynamicList<List<label>> faces_;
+        DynamicList<DynamicList<point>> faces_;
+        List<vector> faceCentres_;
+        List<vector> faceAreas_;
 
-    // private member functions
-    void makeFaces(const List<point>& vertices);
+        //- Cut cell centre
+        vector C_;
+        //- Cut cell volume
+        scalar V_;
+        //- Input cell centre
+        vector CIn_;
+        //- Input cell volume
+        scalar VIn_;
 
-    void makeCellCentreAndVol();
-    void makeFaceCentresAndAreas();
+        //- Cut cell type
+        label type_;
+        //- Number of cut faces
+        label nCutFaces_;
 
-    void syncNormals();
+    // Private member Functions
 
-    protected:
+        void makeFaces(const List<point>& vertices);
 
-    public:
+        void makeCellCentreAndVol();
+        void makeFaceCentresAndAreas();
 
-    // Constructors ----------------------------------------------------
-    ibCutCell(
-        const fvMesh& mesh,                                             //reference to fvMesh
-        const vector& surfNorm,                                         //normal to the cutting plane
-        const point& surfPoint,                                         //point on the cutting plane
-        const cell& inCell                                              //input cell
-    );
+        void syncNormals();
 
-    // Destructors -----------------------------------------------------
+
+public:
+
+    // Contructors
+
+        //- Contruct from components
+        ibCutCell(
+            const fvMesh& mesh,
+            const vector& surfNorm,
+            const point& surfPoint,
+            const cell& inCell
+        );
+
+    //- Destructor
     ~ibCutCell();
 
-    // Public methods --------------------------------------------------
+    // Member Functions
 
-    // getters
-    vector C(){return C_;};                                             //return cutCell centre
-    scalar V(){return V_;};                                             //return cutCell volume
-    vector S(){return surfPoint_;};                                     //return surfPoint
+    // Access
 
-    vector CIn(){return CIn_;};                                         //return input cell centre
-    scalar VIn(){return VIn_;};                                         //return input cell volume
+        vector C(){return C_;};
+        scalar V(){return V_;};
+        vector S(){return surfPoint_;};
 
-    List<vector> Sf(){return faceAreas_;};
+        vector CIn(){return CIn_;};
+        scalar VIn(){return VIn_;};
+
+        List<vector> Sf(){return faceAreas_;};
+        vector Ss(){return surfNorm_;};
+        DynamicList<DynamicList<point>> faces(){return faces_;};
+        label status(){return type_;};
+
     List<vector> n();
-    vector Ss(){return surfNorm_;};                                     //return cutting surface normal
 
-    DynamicList<DynamicList<point>> faces(){return faces_;};            //return cutCell faces
+    //- Calculates the orthogonal distance from C() to the wall
+    scalar yOrtho();
 
-    label status(){return type_;};
-
-    scalar yOrtho();                                                    //returns orthogonal distance from C() to the wall
-
-    scalar yOrthoEst();                                                 //returns 1/2 of distance from S() to the oposite face
-
-    //~ faceList faces();
+    //- Calculates half the distance from S() to the opposite face
+    scalar yOrthoEst();
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
