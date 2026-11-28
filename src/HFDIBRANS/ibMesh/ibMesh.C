@@ -36,81 +36,6 @@ Contributors
 
 using namespace Foam;
 
-// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
-
-ibMesh::ibMesh
-(
-    const fvMesh& mesh,
-    volScalarField& body
-)
-:
-    mesh_(mesh),
-    body_(body),
-    yCorrected_(false),
-    HFDIBDEMDict_
-    (
-        IOobject
-        (
-            "HFDIBDEMDict",
-            "constant",
-            mesh_,
-            IOobject::MUST_READ,
-            IOobject::NO_WRITE
-        )
-    )
-{
-    // Read HFDIBDEM dictionary
-    stlName_ = HFDIBDEMDict_.lookupOrDefault<word>("stlName", "");
-    cellSizeType_ =
-        HFDIBDEMDict_.lookupOrDefault<word>("cellSizeType", "volumeRoot");
-    valueL_ = HFDIBDEMDict_.lookupOrDefault<scalar>("sizeValue", 0.0);
-    cutCellType_ =
-        HFDIBDEMDict_.lookupOrDefault<word>("cutCellType", "cutCell");
-    thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
-    intSpan_ = readScalar(HFDIBDEMDict_.lookup("interfaceSpan"));
-    sdBasedLambda_ =
-        HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", false);
-
-    word geomModel =
-        HFDIBDEMDict_.lookupOrDefault<word>("geomModel", "convex");
-    bool genLambda =
-        HFDIBDEMDict_.lookupOrDefault<bool>("generateLambda", false);
-
-    if (!stlName_.empty())
-    {
-        // Read stl
-        bodySurfMesh_.reset
-        (
-            new triSurfaceMesh
-            (
-                IOobject
-                (
-                    stlName_ + ".stl",
-                    mesh_.time().constant(),
-                    "triSurface",
-                    mesh_,
-                    IOobject::MUST_READ,
-                    IOobject::NO_WRITE
-                )
-            )
-        );
-
-        // tri surface search
-        triSurf_.reset(new triSurface(bodySurfMesh_()));
-        triSurfSearch_.reset(new triSurfaceSearch(triSurf_()));
-
-        // Call to generate lambda
-        initializeLambda(genLambda, geomModel);
-    }
-}
-
-
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
-
-ibMesh::~ibMesh()
-{}
-
-
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 void ibMesh::initializeLambda
@@ -185,6 +110,81 @@ void ibMesh::initializeLambda
         }
     }
 }
+
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+ibMesh::ibMesh
+(
+    const fvMesh& mesh,
+    volScalarField& body
+)
+:
+    mesh_(mesh),
+    body_(body),
+    yCorrected_(false),
+    HFDIBDEMDict_
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    )
+{
+    // Read HFDIBDEM dictionary
+    stlName_ = HFDIBDEMDict_.lookupOrDefault<word>("stlName", "");
+    cellSizeType_ =
+        HFDIBDEMDict_.lookupOrDefault<word>("cellSizeType", "volumeRoot");
+    valueL_ = HFDIBDEMDict_.lookupOrDefault<scalar>("sizeValue", 0.0);
+    cutCellType_ =
+        HFDIBDEMDict_.lookupOrDefault<word>("cutCellType", "cutCell");
+    thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
+    intSpan_ = readScalar(HFDIBDEMDict_.lookup("interfaceSpan"));
+    sdBasedLambda_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", false);
+
+    word geomModel =
+        HFDIBDEMDict_.lookupOrDefault<word>("geomModel", "convex");
+    bool genLambda =
+        HFDIBDEMDict_.lookupOrDefault<bool>("generateLambda", false);
+
+    if (!stlName_.empty())
+    {
+        // Read stl
+        bodySurfMesh_.reset
+        (
+            new triSurfaceMesh
+            (
+                IOobject
+                (
+                    stlName_ + ".stl",
+                    mesh_.time().constant(),
+                    "triSurface",
+                    mesh_,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE
+                )
+            )
+        );
+
+        // triSurface search
+        triSurf_.reset(new triSurface(bodySurfMesh_()));
+        triSurfSearch_.reset(new triSurfaceSearch(triSurf_()));
+
+        // Call to generate lambda
+        initializeLambda(genLambda, geomModel);
+    }
+}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+ibMesh::~ibMesh()
+{}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
