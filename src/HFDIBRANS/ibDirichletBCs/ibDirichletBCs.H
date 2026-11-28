@@ -23,17 +23,21 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::ibDirichletBCs
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
     extended by connection with RAS turbulence modeling approach and
     wall functions (Kubickova and Isoz, 2023)
 
+SourceFiles
+    ibDirichletBCs.C
+
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef ibDirichletBCs_H
@@ -45,220 +49,261 @@ Contributors
 #include "boundaryCell.H"
 #include "surfaceCell.H"
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                       Class ibDirichletBCs Declaration
+\*---------------------------------------------------------------------------*/
+
 class ibDirichletBCs
 {
-    private:
 
-    // Private data types ------------------------------------------
+private:
 
-    // mesh related parameters
-    const fvMesh& mesh_;
-    ibMesh& ibMesh_;
+    // Private Data
 
-    // lambda related things
-    const volScalarField& body_;
-    scalar thrSurf_;
-    bool useYEff_;
-    word uTauType_;
-    scalar uTauCoeff_;
+        // mesh related parameters
+        const fvMesh& mesh_;
+        ibMesh& ibMesh_;
 
-    // fields
-    List<List<scalar>> nutAtIB_;
-    List<List<scalar>> kAtIB_;
-    List<List<scalar>> uTauAtIB_;
+        // lambda related things
+        const volScalarField& body_;
+        scalar thrSurf_;
+        bool useYEff_;
+        word uTauType_;
+        scalar uTauCoeff_;
 
-    // references to shared data
-    List<DynamicList<boundaryCell>>& boundaryCells_;
-    List<DynamicList<surfaceCell>>& surfaceCells_;
-    labelField& isBoundaryCell_;
+        // fields
+        List<List<scalar>> nutAtIB_;
+        List<List<scalar>> kAtIB_;
+        List<List<scalar>> uTauAtIB_;
 
-    // dictionaries
-    IOdictionary turbulenceProperties_;
-    IOdictionary transportProperties_;
-    IOdictionary HFDIBDEMDict_;
-    IOdictionary fvSchemes_;
-    dictionary HFDIBBCsDict_;
+        // references to shared data
+        List<DynamicList<boundaryCell>>& boundaryCells_;
+        List<DynamicList<surfaceCell>>& surfaceCells_;
+        labelField& isBoundaryCell_;
 
-    // simulation type
-    word simulationType_;
+        // dictionaries
+        IOdictionary turbulenceProperties_;
+        IOdictionary transportProperties_;
+        IOdictionary HFDIBDEMDict_;
+        IOdictionary fvSchemes_;
+        dictionary HFDIBBCsDict_;
 
-    // saves
-    volScalarField yPlusi_;
-    volScalarField uTaui_;
-    volScalarField nuti_;
+        // simulation type
+        word simulationType_;
 
-    // boundary conditions
-    word UBC_;
-    word TBC_;
+        // saves
+        volScalarField yPlusi_;
+        volScalarField uTaui_;
+        volScalarField nuti_;
 
-    // RAS wall function names
-    word nutWF_;
-    word alphatWF_;
-    word kWF_;
-    word omegaWF_;
-    word epsilonWF_;
+        // boundary conditions
+        word UBC_;
+        word TBC_;
 
-    // RAS parameters
-    const scalar kappa_;
-    const scalar E_;
-    const scalar Prt_;
-    const scalar Cmu_;
-    const scalar Ceps2_;
-    const scalar beta1_;
-    scalar Cmu75_;
-    scalar Cmu25_;
-    scalar Cmu5_;
-    scalar yPlusLam_;
+        // RAS wall function names
+        word nutWF_;
+        word alphatWF_;
+        word kWF_;
+        word omegaWF_;
+        word epsilonWF_;
 
-    // private functions
-    void calcYPlusLam();
-    scalar yPlusTherm
-    (
-        const scalar P,
-        const scalar Prat
-    ) const;
+        // RAS parameters
+        const scalar kappa_;
+        const scalar E_;
+        const scalar Prt_;
+        const scalar Cmu_;
+        const scalar Ceps2_;
+        const scalar beta1_;
+        scalar Cmu75_;
+        scalar Cmu25_;
+        scalar Cmu5_;
+        scalar yPlusLam_;
 
-    scalar ibZero(scalar dummy)
-    {
-        return 0.0;
-    }
+    // Private Member Functions
 
-    vector ibZero(vector dummy)
-    {
-        return vector::zero;
-    }
+        void calcYPlusLam();
+        scalar yPlusTherm
+        (
+            const scalar P,
+            const scalar Prat
+        ) const;
 
-    scalar ibOne(scalar dummy)
-    {
-        return 1.0;
-    }
+        scalar ibZero(scalar dummy)
+        {
+            return 0.0;
+        }
 
-    vector ibOne(vector dummy)
-    {
-        return vector::one;
-    }
+        vector ibZero(vector dummy)
+        {
+            return vector::zero;
+        }
 
-    public:
+        scalar ibOne(scalar dummy)
+        {
+            return 1.0;
+        }
 
-    // Constructors ----------------------------------------------------
-    ibDirichletBCs
-    (
-        const fvMesh& mesh,
-        ibMesh& ibMesh,
-        const volScalarField& body,
-        List<DynamicList<boundaryCell>>& boundaryCells,
-        List<DynamicList<surfaceCell>>& surfaceCells,
-        labelField& isBoundaryCell
-    );
+        vector ibOne(vector dummy)
+        {
+            return vector::one;
+        }
 
-    // Destructors -----------------------------------------------------
+
+public:
+
+    // Constructors
+
+        //- Construct from components
+        ibDirichletBCs
+        (
+            const fvMesh& mesh,
+            ibMesh& ibMesh,
+            const volScalarField& body,
+            List<DynamicList<boundaryCell>>& boundaryCells,
+            List<DynamicList<surfaceCell>>& surfaceCells,
+            labelField& isBoundaryCell
+        );
+
+    //- Destructor
     ~ibDirichletBCs();
 
-    // Public methods --------------------------------------------------
+    // Member functons
 
-    // set size to list
-    void setSizeToLists();
+        //- Set size to list
+        void setSizeToLists();
 
-    // velocity boundary condition
-    void UAtIB(List<vector>& UIB, volVectorField& U, vector& UIn);
+        //- Velocity boundary condition
+        void UAtIB(List<vector>& UIB, volVectorField& U, vector& UIn);
 
-    // scalar boundary condition
-    void TAtIB(List<scalar>& TIB, volScalarField& T, scalar& TIn);
+        //- Scalar boundary condition
+        void TAtIB(List<scalar>& TIB, volScalarField& T, scalar& TIn);
 
-    // calculate friction velocity
-    void updateUTauAtIB(volScalarField& k);
+        //- Calculate friction velocity
+        void updateUTauAtIB(volScalarField& k);
 
-    // correct nut at the immersed boundary
-    void nutAtIB(volScalarField& k, volScalarField& nu);
+        //- Correct nut at the immersed boundary
+        void nutAtIB(volScalarField& k, volScalarField& nu);
 
-    // correct alphat at the immersed boundary
-    void correctAlphatAtIB(List<scalar>& alphatIB, const volScalarField& nu);
+        //- Correct alphat at the immersed boundary
+        void correctAlphatAtIB
+        (
+            List<scalar>& alphatIB, const volScalarField& nu
+        );
 
-    // turbulence fields boundary conditions
-    void kAtIB
-    (
-        List<scalar>& kIB,
-        volScalarField& k,
-        volScalarField& nu
-    );
+        //- Turbulence fields boundary conditions
+        void kAtIB
+        (
+            List<scalar>& kIB,
+            volScalarField& k,
+            volScalarField& nu
+        );
 
-    void omegaGAtIB
-    (
-        List<scalar>& omegaIB,
-        List<scalar>& GIB,
-        volScalarField::Internal& G,
-        const volVectorField& U,
-        volScalarField& k,
-        volScalarField& nu
-    );
+        void omegaGAtIB
+        (
+            List<scalar>& omegaIB,
+            List<scalar>& GIB,
+            volScalarField::Internal& G,
+            const volVectorField& U,
+            volScalarField& k,
+            volScalarField& nu
+        );
 
-    void epsilonGAtIB
-    (
-        List<scalar>& epsilonIB,
-        List<scalar>& GIB,
-        volScalarField::Internal& G,
-        const volVectorField& U,
-        volScalarField& k,
-        volScalarField& nu
-    );
+        void epsilonGAtIB
+        (
+            List<scalar>& epsilonIB,
+            List<scalar>& GIB,
+            volScalarField::Internal& G,
+            const volVectorField& U,
+            volScalarField& k,
+            volScalarField& nu
+        );
 
-    // return the immersed yPlus field
-    volScalarField& getYPlusi()
-    {
-        return yPlusi_;
-    }
+        //- Return the immersed yPlus field
+        volScalarField& getYPlusi()
+        {
+            return yPlusi_;
+        }
 
-    // return the yPlusLam
-    scalar getYPlusLam()
-    {
-        return yPlusLam_;
-    }
+        //- Return the yPlusLam
+        scalar getYPlusLam()
+        {
+            return yPlusLam_;
+        }
 
-    // return E coefficient
-    scalar getE()
-    {
-        return E_;
-    }
+        //- Return E coefficient
+        scalar getE()
+        {
+            return E_;
+        }
 
-    // get nut at immersed boundary
-    List<List<scalar>>& getNutAtIB()
-    {
-        return nutAtIB_;
-    }
+        //- Get nut at immersed boundary
+        List<List<scalar>>& getNutAtIB()
+        {
+            return nutAtIB_;
+        }
 
-    // get k at immersed boundary
-    List<List<scalar>>& getKAtIB()
-    {
-        return kAtIB_;
-    }
+        //- Get k at immersed boundary
+        List<List<scalar>>& getKAtIB()
+        {
+            return kAtIB_;
+        }
 
-    // wall shear stress
-    void calculateWallShearStress(volVectorField& tauw, const volVectorField& U, const volScalarField& nu);
+        //- Wall shear stress
+        void calculateWallShearStress
+        (
+            volVectorField& tauw,
+            const volVectorField& U,
+            const volScalarField& nu
+        );
 
-    // forces
-    void calculateForces(volVectorField& fN, volVectorField& fT, volVectorField& tauw, const volScalarField& p, dictionary forceDict);
-    void calculateForceCoeffs(scalar& Cl, scalar& Cd, volVectorField& fN, volVectorField& fT, dictionary forceDict);
+        //- Forces
+        void calculateForces
+        (
+            volVectorField& fN,
+            volVectorField& fT,
+            volVectorField& tauw,
+            const volScalarField& p,
+            dictionary forceDict
+        );
+        void calculateForceCoeffs
+        (
+            scalar& Cl,
+            scalar& Cd,
+            volVectorField& fN,
+            volVectorField& fT,
+            dictionary forceDict
+        );
 
-    // get functions
-    volScalarField& getNuti()
-    {
-        return nuti_;
-    }
+        //- Get functions
+        volScalarField& getNuti()
+        {
+            return nuti_;
+        }
 
-    volScalarField& getUTaui()
-    {
-        return uTaui_;
-    }
+        volScalarField& getUTaui()
+        {
+            return uTaui_;
+        }
 
-    // save
-    void saveUTau();
+        //- Save
+        void saveUTau();
 
-    // surface gradient
-    void snGradUAtIB(const volVectorField& U, List<DynamicList<vector>>& snGradU);
+        //- Surface gradient
+        void snGradUAtIB
+        (
+            const volVectorField& U,
+            List<DynamicList<vector>>& snGradU
+        );
 };
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
