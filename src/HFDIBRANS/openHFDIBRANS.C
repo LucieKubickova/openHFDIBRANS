@@ -23,14 +23,6 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-Class
-    Foam::openHFDIBRANS
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
@@ -39,38 +31,42 @@ Contributors
 
 #include "openHFDIBRANS.H"
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
 openHFDIBRANS::openHFDIBRANS
 (
     const fvMesh& mesh,
     volScalarField& body
-) :
-mesh_(mesh),
-body_(body),
-HFDIBDEMDict_
-(
-    IOobject
-    (
-        "HFDIBDEMDict",
-        "constant",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-),
-fvSchemes_
-(
-    IOobject
-    (
-        "fvSchemes",
-        "system",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
 )
+:
+    mesh_(mesh),
+    body_(body),
+    HFDIBDEMDict_
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    fvSchemes_
+    (
+        IOobject
+        (
+            "fvSchemes",
+            "system",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    )
 {
     // initiate lists
     boundaryCells_.setSize(Pstream::nProcs());
@@ -79,25 +75,52 @@ fvSchemes_
 
     // initialize classes
     ibMesh_.reset(new ibMesh(mesh_, body_));
-    ibInterpolation_.reset(new ibInterpolation(mesh_, ibMesh_(), body_, boundaryCells_, surfaceCells_, internalCells_, isBoundaryCell_));
-    ibDirichletBCs_.reset(new ibDirichletBCs(mesh_, ibMesh_(), body_, boundaryCells_, surfaceCells_, isBoundaryCell_));
+    ibInterpolation_.reset
+    (
+        new ibInterpolation
+        (
+            mesh_,
+            ibMesh_(),
+            body_,
+            boundaryCells_,
+            surfaceCells_,
+            internalCells_,
+            isBoundaryCell_
+        )
+    );
+    ibDirichletBCs_.reset
+    (
+        new ibDirichletBCs
+        (
+            mesh_,
+            ibMesh_(),
+            body_,
+            boundaryCells_,
+            surfaceCells_,
+            isBoundaryCell_
+        )
+    );
 
     // properties of the solid
-    alphaInSolid_ = HFDIBDEMDict_.lookupOrDefault<scalar>("alphaInSolid", SMALL);
+    alphaInSolid_ =
+        HFDIBDEMDict_.lookupOrDefault<scalar>("alphaInSolid", SMALL);
 
     // read HFDIBDEM dictionary
     save_ = HFDIBDEMDict_.lookupOrDefault<bool>("saveIntInfo", false);
-    cpDisToInner_ = HFDIBDEMDict_.lookupOrDefault<bool>("copyDisToInner", false);
+    cpDisToInner_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("copyDisToInner", false);
     scaleDisG_ = HFDIBDEMDict_.lookupOrDefault<bool>("scaleDisG", false);
     scaleG_ = HFDIBDEMDict_.lookupOrDefault<bool>("scaleG", true);
     scaleCoeff_ = HFDIBDEMDict_.lookupOrDefault<scalar>("scaleCoeff", 1.0);
-    scaleCoeffG_ = HFDIBDEMDict_.lookupOrDefault<scalar>("scaleCoeffG", scaleCoeff_);
+    scaleCoeffG_ =
+        HFDIBDEMDict_.lookupOrDefault<scalar>("scaleCoeffG", scaleCoeff_);
     useYEff_ = HFDIBDEMDict_.lookupOrDefault<bool>("useEffectiveDist", false);
     thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
     assignNut_ = HFDIBDEMDict_.lookupOrDefault<bool>("assignNut", false);
 
     // read fvSchemes
-    HFDIBOuterSchemes_ = fvSchemes_.subDict("HFDIBSchemes").subDict("outerSchemes");
+    HFDIBOuterSchemes_ =
+        fvSchemes_.subDict("HFDIBSchemes").subDict("outerSchemes");
 
     // identify boundary cells
     ibInterpolation_->findBoundaryCells();
@@ -121,7 +144,11 @@ fvSchemes_
         ibInterpolation_->saveSurfaceCells();
 
         // create output directory to save data for python
-        word outDir = mesh_.time().rootPath() + "/" + mesh_.time().globalCaseName() + "/ZZ_python";
+        word outDir =
+        (
+            mesh_.time().rootPath() + "/"
+          + mesh_.time().globalCaseName() + "/ZZ_python"
+        );
         if (!isDir(outDir))
         {
             mkDir(outDir);
@@ -133,13 +160,14 @@ fvSchemes_
 }
 
 
-//---------------------------------------------------------------------------//
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
 openHFDIBRANS::~openHFDIBRANS()
-{
-}
+{}
 
 
-//---------------------------------------------------------------------------//
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
 void openHFDIBRANS::computeUi
 (
     volVectorField& U,
@@ -212,42 +240,101 @@ void openHFDIBRANS::computeUi
     // interpolation
     if (interpType == "outer" or interpType == "unifunctional")
     {
-        ibInterpolation_->outerInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales);
+        ibInterpolation_->
+            outerInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales
+            );
     }
 
     else if (interpType == "lambdaBased")
     {
-        ibInterpolation_->lambdaBasedInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales);
+        ibInterpolation_->
+            lambdaBasedInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales
+            );
     }
 
     else if (interpType == "switched")
     {
-        ibInterpolation_->switchedInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            switchedInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "switchedValue")
     {
-        ibInterpolation_->switchedInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales, yPlusi, boundaryValue);
+        ibInterpolation_->
+            switchedInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales,
+                yPlusi,
+                boundaryValue
+            );
     }
 
     else if (interpType == "outerInner")
     {
-        ibInterpolation_->outerInnerInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            outerInnerInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "inner")
     {
-        ibInterpolation_->innerInterp<vector, volVectorField>(UIBScheme, U, Ui, UIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            innerInterp<vector, volVectorField>
+            (
+                UIBScheme,
+                U,
+                Ui,
+                UIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else
     {
-        FatalError << "Interpolation type " << UIBScheme << " for field U not implemented" << exit(FatalError);
+        FatalError
+            << "Interpolation type " << UIBScheme
+            << " for field U not implemented" << exit(FatalError);
     }
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::computeKi
 (
     volScalarField& k,
@@ -298,32 +385,82 @@ void openHFDIBRANS::computeKi
     // interpolation
     if (interpType == "outer" or interpType == "unifunctional")
     {
-        ibInterpolation_->outerInterp<scalar, volScalarField>(kIBScheme, k, ki, kIB, logScales);
+        ibInterpolation_->
+            outerInterp<scalar, volScalarField>
+            (
+                kIBScheme,
+                k,
+                ki,
+                kIB,
+                logScales
+            );
     }
 
     else if (interpType == "switched")
     {
-        ibInterpolation_->switchedInterp<scalar, volScalarField>(kIBScheme, k, ki, kIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            switchedInterp<scalar, volScalarField>
+            (
+                kIBScheme,
+                k,
+                ki,
+                kIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "switchedValue")
     {
-        ibInterpolation_->switchedInterp<scalar, volScalarField>(kIBScheme, k, ki, kIB, logScales, yPlusi, boundaryValue);
+        ibInterpolation_->
+            switchedInterp<scalar, volScalarField>
+            (
+                kIBScheme,
+                k,
+                ki,
+                kIB,
+                logScales,
+                yPlusi,
+                boundaryValue
+            );
     }
 
     else if (interpType == "outerInner")
     {
-        ibInterpolation_->outerInnerInterp<scalar, volScalarField>(kIBScheme, k, ki, kIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            outerInnerInterp<scalar, volScalarField>
+            (
+                kIBScheme,
+                k,
+                ki,
+                kIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "inner")
     {
-        ibInterpolation_->innerInterp<scalar, volScalarField>(kIBScheme, k, ki, kIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            innerInterp<scalar, volScalarField>
+            (
+                kIBScheme,
+                k,
+                ki,
+                kIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else
     {
-        FatalError << "Interpolation type " << kIBScheme << " for field k not implemented" << exit(FatalError);
+        FatalError
+            << "Interpolation type " << kIBScheme
+            << " for field k not implemented" << exit(FatalError);
     }
 
     // bound ki
@@ -336,7 +473,8 @@ void openHFDIBRANS::computeKi
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::computeTi
 (
     volScalarField& T,
@@ -410,42 +548,101 @@ void openHFDIBRANS::computeTi
     // use boundary condition
     if (interpType == "outer" or interpType == "unifunctional")
     {
-        ibInterpolation_->outerInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales);
+        ibInterpolation_->
+            outerInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales
+            );
     }
 
     else if (interpType == "lambdaBased")
     {
-        ibInterpolation_->lambdaBasedInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales);
+        ibInterpolation_->
+            lambdaBasedInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales
+            );
     }
 
     else if (interpType == "switched")
     {
-        ibInterpolation_->switchedInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            switchedInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "switchedValue")
     {
-        ibInterpolation_->switchedInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales, yPlusi, boundaryValue);
+        ibInterpolation_->
+            switchedInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales,
+                yPlusi,
+                boundaryValue
+            );
     }
 
     else if (interpType == "outerInner")
     {
-        ibInterpolation_->outerInnerInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            outerInnerInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else if (interpType == "inner")
     {
-        ibInterpolation_->innerInterp<scalar, volScalarField>(TIBScheme, T, Ti, TIB, logScales, yPlusi, yPlusLam);
+        ibInterpolation_->
+            innerInterp<scalar, volScalarField>
+            (
+                TIBScheme,
+                T,
+                Ti,
+                TIB,
+                logScales,
+                yPlusi,
+                yPlusLam
+            );
     }
 
     else
     {
-        FatalError << "Interpolation type " << TIBScheme << " for field T not implemented" << exit(FatalError);
+        FatalError
+            << "Interpolation type " << TIBScheme
+            << " for field T not implemented" << exit(FatalError);
     }
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::updateUTau
 (
     volScalarField& k
@@ -455,7 +652,8 @@ void openHFDIBRANS::updateUTau
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctNut
 (
     volScalarField& nut,
@@ -496,7 +694,8 @@ void openHFDIBRANS::correctNut
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctAlphat
 (
     volScalarField& alphat,
@@ -535,7 +734,8 @@ void openHFDIBRANS::correctAlphat
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctOmegaG
 (
     volScalarField& omega,
@@ -593,15 +793,18 @@ void openHFDIBRANS::correctOmegaG
             // assign
             //~ if (body_[cellI] > thrSurf_) // yOrtho < l
             //~ {
-                //~ omegaIB[bCell] = omegaIB[bCell]*l/(2*yOrtho); // scalingRight
+                // scalingRight
+                //~ omegaIB[bCell] = omegaIB[bCell]*l/(2*yOrtho);
                 //~ GIB[bCell] = GIB[bCell]*l/(2*yOrtho);
             //~ }
 
             //~ else // yOrtho > l
             //~ {
-                //~ omegaIB[bCell] = omegaIB[bCell]/l*(2*yOrtho); // scalingRightInverse
+                // scalingRightInverse
+                //~ omegaIB[bCell] = omegaIB[bCell]/l*(2*yOrtho);
                 //~ GIB[bCell] = GIB[bCell]/l*(2*yOrtho);
-                //~ //~ omegaIB[bCell] = omegaIB[bCell]/l*(yOrtho); // Note (LK): Martins function
+                // Note (LK): Martins function
+                //~ //~ omegaIB[bCell] = omegaIB[bCell]/l*(yOrtho);
                 //~ //~ GIB[bCell] = GIB[bCell]/l*(yOrtho);
             //~ }
         }
@@ -624,7 +827,8 @@ void openHFDIBRANS::correctOmegaG
 
     // calculate maximum omega
     scalar inOmega = 0.0;
-    inOmega = max(omegaIB); // internal patch fields for walls should be included as well
+    // internal patch fields for walls should be included as well
+    inOmega = max(omegaIB);
     reduce(inOmega, maxOp<scalar>());
 
     // assign the values in in-solid cells
@@ -661,7 +865,8 @@ void openHFDIBRANS::correctOmegaG
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctEpsilonG
 (
     volScalarField& epsilon,
@@ -713,13 +918,15 @@ void openHFDIBRANS::correctEpsilonG
             //~ // old
             //~ if (body_[cellI] > thrSurf_) // yOrtho < l
             //~ {
-                //~ epsilonIB[bCell] = epsilonIB[bCell]*l/(yOrtho + l*0.5); // scalingRight
+            //~ // scalingRight
+                //~ epsilonIB[bCell] = epsilonIB[bCell]*l/(yOrtho + l*0.5);
                 //~ GIB[bCell] = GIB[bCell]*l/(yOrtho + l*0.5);
             //~ }
 
             //~ else // yOrtho > l
             //~ {
-                //~ epsilonIB[bCell] = epsilonIB[bCell]/l*(yOrtho + l*0.5); // scalingRightInverse
+            //~ // scalingRightInverse
+                //~ epsilonIB[bCell] = epsilonIB[bCell]/l*(yOrtho + l*0.5);
                 //~ GIB[bCell] = GIB[bCell]/l*(yOrtho + l*0.5);
             //~ }
         }
@@ -737,7 +944,8 @@ void openHFDIBRANS::correctEpsilonG
     }
 
     // calculate maximum epsilon
-    scalar inEpsilon = max(epsilonIB); // internal patch fields for walls should be included as well
+    // internal patch fields for walls should be included as well
+    scalar inEpsilon = max(epsilonIB);
 
     // assign the values in in-solid cells
     forAll(surface, cellI)
@@ -770,7 +978,8 @@ void openHFDIBRANS::correctEpsilonG
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::setScalarInSolid
 (
     volScalarField& phi,
@@ -789,7 +998,8 @@ void openHFDIBRANS::setScalarInSolid
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctAlphaInSolid
 (
     volScalarField& alpha
@@ -806,7 +1016,8 @@ void openHFDIBRANS::correctAlphaInSolid
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::createBaseSurface
 (
     volScalarField& surface,
@@ -819,7 +1030,12 @@ void openHFDIBRANS::createBaseSurface
         return;
     }
 
-    else if (surfType == "setValue" or surfType == "switched" or surfType == "switchedValue")
+    else if
+    (
+        surfType == "setValue"
+     or surfType == "switched"
+     or surfType == "switchedValue"
+    )
     {
         ibInterpolation_->setUpSurface(surface, boundaryValue);
     }
@@ -841,12 +1057,15 @@ void openHFDIBRANS::createBaseSurface
 
     else
     {
-        FatalError << "Surface type " << surfType << " not implemented" << exit(FatalError);
+        FatalError
+            << "Surface type " << surfType
+            << " not implemented" << exit(FatalError);
     }
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::updateSurface
 (
     volScalarField& surface,
@@ -856,17 +1075,30 @@ void openHFDIBRANS::updateSurface
 {
     if (surfType == "switched")
     {
-        ibInterpolation_->updateSwitchSurface(surface, ibDirichletBCs_->getYPlusi(), ibDirichletBCs_->getYPlusLam());
+        ibInterpolation_->
+            updateSwitchSurface
+            (
+                surface,
+                ibDirichletBCs_->getYPlusi(),
+                ibDirichletBCs_->getYPlusLam()
+            );
     }
 
     else if (surfType == "switchedValue")
     {
-        ibInterpolation_->updateSwitchSurface(surface, ibDirichletBCs_->getYPlusi(), boundaryValue);
+        ibInterpolation_->
+            updateSwitchSurface
+            (
+                surface,
+                ibDirichletBCs_->getYPlusi(),
+                boundaryValue
+            );
     }
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctSurfaceByNormal
 (
     volSymmTensorField& normSurface,
@@ -874,20 +1106,21 @@ void openHFDIBRANS::correctSurfaceByNormal
     scalar bodyOnLimit
 )
 {
-    ibInterpolation_->correctSurfaceByNormal(normSurface, surface, bodyOnLimit);
+    ibInterpolation_->
+        correctSurfaceByNormal(normSurface, surface, bodyOnLimit);
 }
 
 
-//---------------------------------------------------------------------------//
-void openHFDIBRANS::calculateSurfaceArea
-(
-)
+// ------------------------------------------------------------------------- //
+
+void openHFDIBRANS::calculateSurfaceArea()
 {
     ibInterpolation_->calculateSurfArea();
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::calculateWallShearStress
 (
     volVectorField& tauw,
@@ -899,7 +1132,8 @@ void openHFDIBRANS::calculateWallShearStress
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::calculateForces
 (
     volVectorField& fN,
@@ -913,7 +1147,8 @@ void openHFDIBRANS::calculateForces
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::calculateForceCoeffs
 (
     scalar& Cl,
@@ -927,7 +1162,8 @@ void openHFDIBRANS::calculateForceCoeffs
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::correctY
 (
     volScalarField& y,
@@ -939,7 +1175,8 @@ void openHFDIBRANS::correctY
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 void openHFDIBRANS::bound
 (
     volScalarField& phi,
