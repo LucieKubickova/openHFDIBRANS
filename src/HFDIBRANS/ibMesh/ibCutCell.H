@@ -52,6 +52,9 @@ namespace Foam
 
 class ibCutCell
 {
+
+private:
+
     // Private Data
 
         const fvMesh& mesh_;
@@ -136,7 +139,9 @@ public:
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 } // End namespace Foam
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 #endif

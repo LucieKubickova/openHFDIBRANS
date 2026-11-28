@@ -39,34 +39,6 @@ Contributors
 
 using namespace Foam;
 
-// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
-
-ibCutCell::ibCutCell
-(
-    const fvMesh& mesh,
-    const vector& surfNorm,
-    const point& surfPoint,
-    const cell& inCell
-)
-:
-    mesh_(mesh),
-    surfNorm_(surfNorm),
-    surfPoint_(surfPoint),
-    inCell_(inCell),
-    type_(-2),
-    nCutFaces_(0)
-{
-    CIn_ = inCell_.centre(mesh_.points(),mesh_.faces());
-    VIn_ = inCell_.mag(mesh_.points(),mesh_.faces());
-}
-
-
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
-
-ibCutCell::~ibCutCell()
-{}
-
-
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 void ibCutCell::makeCellCentreAndVol()
@@ -215,6 +187,34 @@ void ibCutCell::syncNormals()
     }
 
 }
+
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+ibCutCell::ibCutCell
+(
+    const fvMesh& mesh,
+    const vector& surfNorm,
+    const point& surfPoint,
+    const cell& inCell
+)
+:
+    mesh_(mesh),
+    surfNorm_(surfNorm),
+    surfPoint_(surfPoint),
+    inCell_(inCell),
+    type_(-2),
+    nCutFaces_(0)
+{
+    CIn_ = inCell_.centre(mesh_.points(),mesh_.faces());
+    VIn_ = inCell_.mag(mesh_.points(),mesh_.faces());
+}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+ibCutCell::~ibCutCell()
+{}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -530,3 +530,6 @@ scalar ibCutCell::yOrthoEst()
 
     return max(yO*(-0.5), SMALL);
 }
+
+
+// ************************************************************************* //
