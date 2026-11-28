@@ -41,35 +41,6 @@ Contributors
 
 using namespace Foam;
 
-// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
-
-convexBody::convexBody
-(
-    const fvMesh& mesh,
-    scalar thrSurf,
-    scalar intSpan,
-    bool sdBasedLambda,
-    autoPtr<triSurfaceMesh>& triSurfMesh,
-    autoPtr<triSurfaceSearch>& triSurfSearch
-)
-:
-    stlModel
-    (
-        mesh,
-        thrSurf,
-        intSpan,
-        sdBasedLambda,
-        triSurfMesh,
-        triSurfSearch
-    )
-{}
-
-
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
-
-convexBody::~convexBody()
-{}
-
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 DynamicList<label> convexBody::findPotentSurfCells
@@ -163,6 +134,35 @@ label convexBody::findCellInBody()
     return -1;
 }
 
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+convexBody::convexBody
+(
+    const fvMesh& mesh,
+    scalar thrSurf,
+    scalar intSpan,
+    bool sdBasedLambda,
+    autoPtr<triSurfaceMesh>& triSurfMesh,
+    autoPtr<triSurfaceSearch>& triSurfSearch
+)
+:
+    stlModel
+    (
+        mesh,
+        thrSurf,
+        intSpan,
+        sdBasedLambda,
+        triSurfMesh,
+        triSurfSearch
+    )
+{}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+convexBody::~convexBody()
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
