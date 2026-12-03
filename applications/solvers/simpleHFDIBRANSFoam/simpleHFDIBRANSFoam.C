@@ -40,18 +40,10 @@ Contributors
 
 #include "fvCFD.H"
 #include "singlePhaseTransportModel.H"
-#include "kinematicHFDIBMomentumTransportModel.H"
 #include "simpleControl.H"
 #include "fvOptions.H"
 
-#include "addToRunTimeSelectionTable.H"
-#include "HFDIBMomentumTransportModel.H"
-#include "IncompressibleHFDIBMomentumTransportModel.H"
-#include "transportModel.H"
-#include "HFDIBRASModel.H"
-#include "HFDIBLaminarModel.H"
-
-#include "triSurfaceMesh.H"
+#include "kinematicHFDIBMomentumTransportModel.H"
 #include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -76,7 +68,8 @@ int main(int argc, char *argv[])
     word surfaceType;
     HFDIBSIMPLEDict.lookup("surfaceType") >> surfaceType;
     scalar boundaryVal = readScalar(HFDIBSIMPLEDict.lookup("boundaryValue"));
-    vector UIn = HFDIBSIMPLEDict.lookupOrDefault<vector>("valInside", vector::zero);
+    vector UIn =
+        HFDIBSIMPLEDict.lookupOrDefault<vector>("valInside", vector::zero);
     bool useNormSurface = HFDIBSIMPLEDict.lookupOrDefault<bool>
     (
         "useNormSurface",

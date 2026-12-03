@@ -52,18 +52,12 @@ Description
 
 #include "fvCFD.H"
 #include "singlePhaseTransportModel.H"
-#include "kinematicHFDIBMomentumTransportModel.H"
 #include "radiationModel.H"
 #include "noRadiation.H"
 #include "simpleControl.H"
 #include "fvOptions.H"
-#include "HFDIBMomentumTransportModel.H"
-#include "IncompressibleHFDIBMomentumTransportModel.H"
-#include "transportModel.H"
-#include "HFDIBRASModel.H"
-#include "HFDIBLaminarModel.H"
 
-#include "triSurfaceMesh.H"
+#include "kinematicHFDIBMomentumTransportModel.H"
 #include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -88,7 +82,8 @@ int main(int argc, char *argv[])
     word surfaceTypeU;
     HFDIBSIMPLEDictU.lookup("surfaceType") >> surfaceTypeU;
     scalar boundaryValU = readScalar(HFDIBSIMPLEDictU.lookup("boundaryValue"));
-    vector UIn = HFDIBSIMPLEDictU.lookupOrDefault<vector>("valInside", vector::zero);
+    vector UIn =
+        HFDIBSIMPLEDictU.lookupOrDefault<vector>("valInside", vector::zero);
 
     // read dict for T
     dictionary HFDIBSIMPLEDictT = simple.dict().subDict("HFDIB").subDict("T");
@@ -96,7 +91,8 @@ int main(int argc, char *argv[])
     HFDIBSIMPLEDictT.lookup("surfaceType") >> surfaceTypeT;
     scalar boundaryValT = readScalar(HFDIBSIMPLEDictT.lookup("boundaryValue"));
     scalar TIn = readScalar(HFDIBSIMPLEDictT.lookup("valInside"));
-    scalar solveTInSolid = HFDIBSIMPLEDictT.lookupOrDefault<bool>("solveTInSolid", false);
+    scalar solveTInSolid =
+        HFDIBSIMPLEDictT.lookupOrDefault<bool>("solveTInSolid", false);
 
     // prepare HFDIBRANS
     openHFDIBRANS HFDIBRANS(mesh, lambda);

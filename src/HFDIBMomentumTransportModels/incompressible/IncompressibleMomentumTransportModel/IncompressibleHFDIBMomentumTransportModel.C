@@ -101,6 +101,14 @@ IncompressibleHFDIBMomentumTransportModel<TransportModel>::New
 }
 
 
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+template<class TransportModel>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+~IncompressibleHFDIBMomentumTransportModel()
+{}
+
+
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 template<class TransportModel>

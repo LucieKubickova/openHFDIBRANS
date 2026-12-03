@@ -30,10 +30,9 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
-#include "fvOptions.H"
 #include "simpleControl.H"
+#include "fvOptions.H"
 
-#include "triSurfaceMesh.H"
 #include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -99,11 +98,13 @@ int main(int argc, char *argv[])
                 Tq = surface*(TEqn.A()*Ti - TEqn.H());
                 solve(TEqn == Tq);
 
-                Info<< "HFDIB: Max error in T -> Ti is " << (max(mag(surface*(Ti - T))).value()) << endl;
+                Info<< "HFDIB: Max error in T -> Ti is "
+                    << (max(mag(surface*(Ti - T))).value()) << endl;
 
                 if (max(surface*(Ti - T)).value() < tolEqn)
                 {
-                    Info<< "HFDIB: T converged to Ti within max tolerance " << tolEqn << endl;
+                    Info<< "HFDIB: T converged to Ti within max tolerance "
+                        << tolEqn << endl;
                     break;
                 }
 
