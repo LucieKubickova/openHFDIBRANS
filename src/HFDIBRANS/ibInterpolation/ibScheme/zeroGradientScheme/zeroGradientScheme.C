@@ -23,36 +23,98 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "zeroGradientScheme.H"
+#include "addToRunTimeSelectionTable.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
-zeroGradientScheme::zeroGradientScheme
-(
-)
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace Foam
 {
+    defineTypeNameAndDebug(zeroGradientScheme, 0);
+    addToRunTimeSelectionTable(ibScheme, zeroGradientScheme, word);
 }
 
 
-//---------------------------------------------------------------------------//
-zeroGradientScheme::~zeroGradientScheme
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+zeroGradientScheme::zeroGradientScheme()
+:
+    ibScheme()
+{}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+zeroGradientScheme::~zeroGradientScheme()
+{}
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+scalar zeroGradientScheme::interpolate
 (
+    List<scalar>& phiPs,
+    scalar& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
 )
 {
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+vector zeroGradientScheme::interpolate
+(
+    List<vector>& phiPs,
+    vector& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+symmTensor zeroGradientScheme::interpolate
+(
+    List<symmTensor>& phiPs,
+    symmTensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+tensor zeroGradientScheme::interpolate
+(
+    List<tensor>& phiPs,
+    tensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
 }
 
 

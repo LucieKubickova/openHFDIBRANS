@@ -23,22 +23,16 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 using namespace Foam;
 
-//--------------------------------------------------------------------------//
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
 template <typename Type>
 Type zeroGradientScheme::interpolateT
 (
@@ -61,7 +55,6 @@ Type zeroGradientScheme::interpolateT
     if (order == 1)
     {
         // value in the interpolation point
-        //~ Type phiP1 = interpPhi.interpolate(intInfo[1].iPoint_, intInfo[1].iCell_);
         Type phiP1 = phiPs[1];
 
         // interpolated value
@@ -69,8 +62,6 @@ Type zeroGradientScheme::interpolateT
     }
 
     // values in the interpolation points
-    //~ Type phiP1 = interpPhi.interpolate(intInfo[1].iPoint_, intInfo[1].iCell_);
-    //~ Type phiP2 = interpPhi.interpolate(intInfo[2].iPoint_, intInfo[2].iCell_);
     Type phiP1 = phiPs[1];
     Type phiP2 = phiPs[2];
 
@@ -80,7 +71,6 @@ Type zeroGradientScheme::interpolateT
 
     // second polynomial coefficient
     Type quadCoeff = phiP1 - phiP2;
-    //~ quadCoeff      /= ((Foam::sqr(deltaR2) - Foam::sqr(deltaR1)) + SMALL);
     quadCoeff /= (-1*deltaR2*(deltaR2 + 2*deltaR1) + SMALL);
 
     // value at the delta = 0

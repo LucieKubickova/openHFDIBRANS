@@ -43,6 +43,19 @@ Contributors
 #ifndef ibInterpolation_H
 #define ibInterpolation_H
 
+#include "label.H"
+#include "labelField.H"
+#include "scalar.H"
+#include "volFields.H"
+#include "List.H"
+#include "DynamicList.H"
+#include "autoPtr.H"
+#include "IOdictionary.H"
+#include "fvMesh.H"
+#include "dictionary.H"
+#include "IOdictionary.H"
+#include "ITstream.H"
+
 #include "ibScheme.H"
 #include "constantScheme.H"
 #include "linearScheme.H"

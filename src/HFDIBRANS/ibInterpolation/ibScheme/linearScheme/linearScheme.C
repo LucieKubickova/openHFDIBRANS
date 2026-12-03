@@ -23,36 +23,98 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "linearScheme.H"
+#include "addToRunTimeSelectionTable.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
-linearScheme::linearScheme
-(
-)
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace Foam
 {
+    defineTypeNameAndDebug(linearScheme, 0);
+    addToRunTimeSelectionTable(ibScheme, linearScheme, word);
 }
 
 
-//---------------------------------------------------------------------------//
-linearScheme::~linearScheme
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+linearScheme::linearScheme()
+:
+    ibScheme()
+{}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+linearScheme::~linearScheme()
+{}
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+scalar linearScheme::interpolate
 (
+    List<scalar>& phiPs,
+    scalar& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
 )
 {
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+vector linearScheme::interpolate
+(
+    List<vector>& phiPs,
+    vector& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+symmTensor linearScheme::interpolate
+(
+    List<symmTensor>& phiPs,
+    symmTensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+tensor linearScheme::interpolate
+(
+    List<tensor>& phiPs,
+    tensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
 }
 
 

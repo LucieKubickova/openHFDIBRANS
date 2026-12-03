@@ -23,17 +23,20 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::fixedGradientScheme
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    fixedGradientScheme.C
+    fixedGradientSchemeTemplates.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef fixedGradientScheme_H
@@ -41,86 +44,102 @@ Contributors
 
 #include "ibScheme.H"
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                     Class fixedGradientScheme Declaration
+\*---------------------------------------------------------------------------*/
+
 class fixedGradientScheme
 :
     public ibScheme
 {
-    public:
 
-    // Constructors ----------------------------------------------------
-    fixedGradientScheme();
+private:
 
-    // Destructors -----------------------------------------------------
+    // Private Member Functions
+
+        //- Interpolate to a value of any type
+        template <typename Type>
+        Type interpolateT
+        (
+            List<Type>& phiPs,
+            Type& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+
+public:
+
+    // Runtime type information
+    TypeName("fixedGradient")
+
+
+    // Constructors
+
+        //- Construct null
+        fixedGradientScheme();
+
+
+    //- Destructor
     ~fixedGradientScheme();
 
-    // Public methods --------------------------------------------------
-    // -- wrapper on interpolate functions
-    scalar interpolate
-    (
-        List<scalar>& phiPs,
-        scalar& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
 
-    vector interpolate
-    (
-        List<vector>& phiPs,
-        vector& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+    // Member Functions
 
-    symmTensor interpolate
-    (
-        List<symmTensor>& phiPs,
-        symmTensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+        //- Interpolate a scalar
+        scalar interpolate
+        (
+            List<scalar>& phiPs,
+            scalar& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 
-    tensor interpolate
-    (
-        List<tensor>& phiPs,
-        tensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+        //- Interpolate a vector
+        vector interpolate
+        (
+            List<vector>& phiPs,
+            vector& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 
-    private:
+        //- Interpolate a symmTensor
+        symmTensor interpolate
+        (
+            List<symmTensor>& phiPs,
+            symmTensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 
-    // -- templated interpolate funtion
-    template <typename Type>
-    Type interpolateT
-    (
-        List<Type>& phiPs,
-        Type& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    );
+        //- Interpolate a tensor
+        tensor interpolate
+        (
+            List<tensor>& phiPs,
+            tensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 };
 
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 #ifdef NoRepository
     #include "fixedGradientSchemeTemplates.C"
 #endif

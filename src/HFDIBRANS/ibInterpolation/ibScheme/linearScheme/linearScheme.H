@@ -23,17 +23,20 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::linearScheme
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    linearScheme.C
+    linearSchemeTemplates.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef linearScheme_H
@@ -41,86 +44,102 @@ Contributors
 
 #include "ibScheme.H"
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                        Class linearScheme Declaration
+\*---------------------------------------------------------------------------*/
+
 class linearScheme
 :
     public ibScheme
 {
-    public:
 
-    // Constructors ----------------------------------------------------
-    linearScheme();
+private:
 
-    // Destructors -----------------------------------------------------
-    ~linearScheme();
+    // Private Member Functions
 
-    // Public methods --------------------------------------------------
-    // -- wrapper on interpolate functions
-    scalar interpolate
-    (
-        List<scalar>& phiPs,
-        scalar& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+        //- Interpolate a value of any type
+        template <typename Type>
+        Type interpolateT
+        (
+            List<Type>& phiPs,
+            Type& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 
-    vector interpolate
-    (
-        List<vector>& phiPs,
-        vector& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
 
-    symmTensor interpolate
-    (
-        List<symmTensor>& phiPs,
-        symmTensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+public:
 
-    tensor interpolate
-    (
-        List<tensor>& phiPs,
-        tensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+    //- Runtime type information
+    TypeName("linear")
 
-    private:
 
-    // -- templated interpolate funtion
-    template <typename Type>
-    Type interpolateT
-    (
-        List<Type>& phiPs,
-        Type& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    );
+    // Constructors
+
+        //- Construct null
+        linearScheme();
+
+
+    //- Destructor
+    virtual ~linearScheme();
+
+
+    // Member Functions
+
+        //- Interpolate a scalar
+        virtual scalar interpolate
+        (
+            List<scalar>& phiPs,
+            scalar& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a vector
+        virtual vector interpolate
+        (
+            List<vector>& phiPs,
+            vector& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a symmTensor
+        virtual symmTensor interpolate
+        (
+            List<symmTensor>& phiPs,
+            symmTensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a tensor
+        virtual tensor interpolate
+        (
+            List<tensor>& phiPs,
+            tensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 };
 
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 #ifdef NoRepository
     #include "linearSchemeTemplates.C"
 #endif

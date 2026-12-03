@@ -23,47 +23,72 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "ibScheme.H"
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
-ibScheme::ibScheme
-(
-)
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace Foam
 {
+    defineTypeNameAndDebug(ibScheme, 0);
+    defineRunTimeSelectionTable(ibScheme, word);
 }
 
 
-//---------------------------------------------------------------------------//
-ibScheme::~ibScheme
-(
-)
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+ibScheme::ibScheme()
+{}
+
+
+// * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
+
+autoPtr<ibScheme> ibScheme::New(const word& schemeName)
 {
+    if (!wordConstructorTablePtr_)
+    {
+        FatalErrorInFunction
+            << "ibScheme table is empty"
+            << exit(FatalError);
+    }
+
+    wordConstructorTable::iterator cstrIter =
+        wordConstructorTablePtr_->find(schemeName);
+
+    if (cstrIter == wordConstructorTablePtr_->end())
+    {
+        FatalErrorInFunction
+            << "Unknown ibScheme " << schemeName << nl << nl
+            << "Valid ibSchemes are:" << nl
+            << wordConstructorTablePtr_->sortedToc()
+            << exit(FatalError);
+    }
+
+    return cstrIter()();
 }
 
 
-//---------------------------------------------------------------------------//
-label ibScheme::getIntOrder
-(
-    List<intPoint>& intPoints
-)
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+ibScheme::~ibScheme()
+{}
+
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+label ibScheme::getIntOrder(List<intPoint>& intPoints)
 {
     // prepare label to return
-    label intOrderToRtn(0);
+    label intOrderToRtn = 0;
 
     // loop over interpolation points
     forAll(intPoints, ip)

@@ -39,46 +39,7 @@ using namespace Foam;
 
 autoPtr<ibScheme> ibInterpolation::chosenInterpFunc(word name)
 {
-    autoPtr<ibScheme> funcPtr;
-
-    if (name == "constant")
-    {
-        funcPtr.reset(new constantScheme());
-    }
-
-    else if (name == "linear")
-    {
-        funcPtr.reset(new linearScheme());
-    }
-
-    else if (name == "quadratic")
-    {
-        funcPtr.reset(new quadraticScheme());
-    }
-
-    else if (name == "logarithmic")
-    {
-        funcPtr.reset(new logarithmicScheme());
-    }
-
-    else if (name == "fixedGradient")
-    {
-        funcPtr.reset(new fixedGradientScheme());
-    }
-
-    else if (name == "zeroGradient")
-    {
-        funcPtr.reset(new zeroGradientScheme());
-    }
-
-    else
-    {
-        FatalError
-            << "Interpolation function " << name
-            << " not implemented" << exit(FatalError);
-    }
-
-    return funcPtr;
+    return ibScheme::New(name);
 }
 
 

@@ -23,36 +23,98 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "logarithmicScheme.H"
+#include "addToRunTimeSelectionTable.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
-logarithmicScheme::logarithmicScheme
-(
-)
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace Foam
 {
+    defineTypeNameAndDebug(logarithmicScheme, 0);
+    addToRunTimeSelectionTable(ibScheme, logarithmicScheme, word);
 }
 
 
-//---------------------------------------------------------------------------//
-logarithmicScheme::~logarithmicScheme
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+logarithmicScheme::logarithmicScheme()
+:
+    ibScheme()
+{}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+logarithmicScheme::~logarithmicScheme()
+{}
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+scalar logarithmicScheme::interpolate
 (
+    List<scalar>& phiPs,
+    scalar& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
 )
 {
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+vector logarithmicScheme::interpolate
+(
+    List<vector>& phiPs,
+    vector& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+symmTensor logarithmicScheme::interpolate
+(
+    List<symmTensor>& phiPs,
+    symmTensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+tensor logarithmicScheme::interpolate
+(
+    List<tensor>& phiPs,
+    tensor& dirichletVal,
+    scalar& scale,
+    scalar& ds,
+    List<intPoint>& intInfo
+)
+{
+    return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
 }
 
 

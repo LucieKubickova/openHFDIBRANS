@@ -23,114 +23,132 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::ibScheme
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
     extended by connection with RAS turbulence modeling approach and
     wall functions (Kubickova and Isoz, 2023)
 
+SourceFiles
+    ibScheme.C
+
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef ibScheme_H
 #define ibScheme_H
 
-#include "polyMesh.H"
-#include "fvCFD.H"
-#include "fvMatrices.H"
-#include "geometricOneField.H"
-
-#include "interpolationCellPoint.H"
-#include "interpolationCell.H"
-#include "SVD.H"
-#include "scalarMatrices.H"
-#include "OFstream.H"
-#include "Pstream.H"
-
-#include "dictionary.H"
-#include "coordinateSystem.H"
-#include "coordinateSystems.H"
-#include "wordList.H"
-#include "labelList.H"
-#include "dimensionedScalar.H"
-#include "dimensionedTensor.H"
-#include "primitiveFieldsFwd.H"
-#include "volFieldsFwd.H"
-#include "fvMatricesFwd.H"
-#include "triSurfaceMesh.H"
-
-#include "meshSearch.H"
+#include "autoPtr.H"
+#include "runTimeSelectionTables.H"
 #include "List.H"
-#include "ListOps.H"
-
-#include "cellSet.H"
-#include "addToRunTimeSelectionTable.H"
-#include "PstreamReduceOps.H"
-#include "addToRunTimeSelectionTable.H"
+#include "scalar.H"
+#include "vector.H"
+#include "symmTensor.H"
+#include "tensor.H"
 
 #include "intPoint.H"
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                          Class ibScheme Declaration
+\*---------------------------------------------------------------------------*/
+
 class ibScheme
 {
-    public:
 
-    // Constructors ----------------------------------------------------
-    ibScheme();
+public:
 
-    // Destructors -----------------------------------------------------
+    //- Runtime type information
+    TypeName("ibScheme")
+
+
+    // Declate runtime constructor selection table
+
+        declareRunTimeSelectionTable
+        (
+            autoPtr,
+            ibScheme,
+            word,
+            (),
+            ()
+        )
+
+    // Constructors
+
+        //- Construct null
+        ibScheme();
+
+
+    // Selectors
+
+        //- Return a reference to the selected interpolation scheme
+        static autoPtr<ibScheme> New(const word& schemeName);
+
+
+    //- Destructor
     virtual ~ibScheme();
 
-    // Public methods --------------------------------------------------
-    // -- virtual wrapper functions for interpolation
-    virtual scalar interpolate
-    (
-        List<scalar>& phiPs,
-        scalar& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    ) = 0;
 
-    virtual vector interpolate
-    (
-        List<vector>& phiPs,
-        vector& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    ) = 0;
+    // Member Functions
 
-    virtual symmTensor interpolate
-    (
-        List<symmTensor>& phiPs,
-        symmTensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    ) = 0;
+        //- Get interpolation order
+        label getIntOrder(List<intPoint>& intPoints);
 
-    virtual tensor interpolate
-    (
-        List<tensor>& phiPs,
-        tensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    ) = 0;
 
-    // get interpolation order
-    label getIntOrder
-    (
-        List<intPoint>& intPoints
-    );
+        //- Interpolate a scalar
+        virtual scalar interpolate
+        (
+            List<scalar>& phiPs,
+            scalar& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        ) = 0;
+
+        //- Interpolate a vector
+        virtual vector interpolate
+        (
+            List<vector>& phiPs,
+            vector& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        ) = 0;
+
+        //- Interpolate a symmTensor
+        virtual symmTensor interpolate
+        (
+            List<symmTensor>& phiPs,
+            symmTensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        ) = 0;
+
+        //- Interpolate a tensor
+        virtual tensor interpolate
+        (
+            List<tensor>& phiPs,
+            tensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        ) = 0;
 };
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
