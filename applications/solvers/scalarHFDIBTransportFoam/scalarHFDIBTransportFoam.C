@@ -61,10 +61,15 @@ int main(int argc, char *argv[])
     scalar tolEqn = readScalar(HFDIBSIMPLEDict.lookup("tolEqn"));
     scalar maxEqnIters = readScalar(HFDIBSIMPLEDict.lookup("maxEqnIters"));
     scalar TIn = readScalar(HFDIBSIMPLEDict.lookup("valInside"));
+    bool solveTInSolid = HFDIBSIMPLEDict.lookupOrDefault<bool>("solveTInSolid", false);
 
     // prepare HFDIBRANS
     openHFDIBRANS HFDIBRANS(mesh, lambda);
     HFDIBRANS.createBaseSurface(surface, surfaceType, boundaryVal);
+
+    // correct DT in solid
+    scalar DTIn = readScalar(HFDIBSIMPLEDict.lookup("diffusivityInSolid"));
+    HFDIBRANS.setScalarInSolid(DTEff, DTIn);
 
     // prepare T field
     Ti *= 0.0;
@@ -83,8 +88,9 @@ int main(int argc, char *argv[])
             fvScalarMatrix TEqn
             (
                 fvm::ddt(T)
+              //~ + (1 - lambda)*fvm::div(phi, T)
               + fvm::div(phi, T)
-              - fvm::laplacian(DT, T)
+              - fvm::laplacian(DTEff, T)
              ==
                 fvOptions(T)
             );
@@ -95,8 +101,15 @@ int main(int argc, char *argv[])
             for (label nCorr = 0; nCorr < maxEqnIters; nCorr++)
             {
                 // HFDIBRANS: update source
-                Tq = surface*(TEqn.A()*Ti - TEqn.H());
-                solve(TEqn == Tq);
+                if (!solveTInSolid)
+                {
+                    Tq = surface*(TEqn.A()*Ti - TEqn.H());
+                }
+
+                // HFDIBRANS: add to T equation
+                TEqn -= Tq;
+                            
+                solve(TEqn);
 
                 Info<< "HFDIB: Max error in T -> Ti is "
                     << (max(mag(surface*(Ti - T))).value()) << endl;

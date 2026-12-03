@@ -109,6 +109,21 @@ dimensionedScalar DT
     transportProperties.lookup("DT")
 );
 
+Info << "Creating field DTEff\n" << endl;
+volScalarField DTEff
+(
+    IOobject
+    (
+        "DTEff",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("DT",DT.dimensions(),DT.value())
+);
+
 #include "createPhi.H"
 
 #include "createFvOptions.H"

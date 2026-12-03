@@ -11,6 +11,9 @@ cd $cwd/src/HFDIBMomentumTransportModels/momentumTransportModels
 cd $cwd/src/HFDIBMomentumTransportModels/incompressible
 ./Allwclean
 
+cd $cwd/src/functionObjects
+./Allwclean
+
 cd $cwd/applications/solvers/simpleHFDIBRANSFoam
 ./Allwclean
 
@@ -33,9 +36,6 @@ cd $cwd/applications/utilities/createLambdaBoundary
 ./Allwclean
 
 cd $cwd/applications/utilities/correctLambdaBoundary
-./Allwclean
-
-cd $cwd/applications/utilities/alphatJayatillekeWallFunction
 ./Allwclean
 
 rm -f "$FOAM_USER_APPBIN/foamStyle"
