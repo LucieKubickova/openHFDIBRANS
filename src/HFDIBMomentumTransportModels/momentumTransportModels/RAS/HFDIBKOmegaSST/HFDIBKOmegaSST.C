@@ -30,10 +30,13 @@ Contributors
 
 \*---------------------------------------------------------------------------*/
 
+#include "HFDIBKOmegaSST.H"
 #include "fvOptions.H"
 #include "bound.H"
 #include "wallDist.H"
 #include "OFstream.H"
+
+#include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -565,7 +568,8 @@ bool HFDIBKOmegaSST<BasicMomentumTransportModel>::read()
 
 
 template<class BasicMomentumTransportModel>
-void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRANS)
+void HFDIBKOmegaSST<BasicMomentumTransportModel>::
+correct(openHFDIBRANS& HFDIBRANS)
 {
     if (!this->turbulence_)
     {
@@ -598,7 +602,12 @@ void HFDIBKOmegaSST<BasicMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRA
         omegaGSurfaceType_,
         omegaGBoundaryValue_
     );
-    HFDIBRANS.updateSurface(omegaGSurface_, omegaGSurfaceType_, omegaGBoundaryValue_);
+    HFDIBRANS.updateSurface
+    (
+        omegaGSurface_,
+        omegaGSurfaceType_,
+        omegaGBoundaryValue_
+    );
     omegaGSurface_.correctBoundaryConditions();
 
     eddyViscosity<HFDIBRASModel<BasicMomentumTransportModel>>::correct();

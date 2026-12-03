@@ -30,9 +30,12 @@ Contributors
 
 \*---------------------------------------------------------------------------*/
 
+#include "HFDIBKEpsilon.H"
 #include "fvOptions.H"
 #include "bound.H"
 #include "OFstream.H"
+
+#include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -353,7 +356,12 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
         epsilonGSurfaceType_,
         epsilonGBoundaryValue_
     );
-    HFDIBRANS.updateSurface(epsilonGSurface_, epsilonGSurfaceType_, epsilonGBoundaryValue_);
+    HFDIBRANS.updateSurface
+    (
+        epsilonGSurface_,
+        epsilonGSurfaceType_,
+        epsilonGBoundaryValue_
+    );
     epsilonGSurface_.correctBoundaryConditions();
 
     eddyViscosity<HFDIBRASModel<BasicMomentumTransportModel>>::correct();

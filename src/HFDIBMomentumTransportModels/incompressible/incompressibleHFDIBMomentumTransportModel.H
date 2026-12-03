@@ -23,17 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::incompressibleHFDIBMomentumTransportModel
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    incompressibleHFDIBMomentumTransportModel.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef incompressibleHFDIBMomentumTransportModel_H
@@ -48,7 +50,7 @@ Contributors
 namespace Foam
 {
 
-// Forward declarations
+// Forward declaration of classes
 class fvMesh;
 
 /*---------------------------------------------------------------------------*\
@@ -59,6 +61,7 @@ class incompressibleHFDIBMomentumTransportModel
 :
     public HFDIBmomentumTransportModel
 {
+
 protected:
 
     // Protected data
@@ -91,8 +94,7 @@ public:
 
 
     //- Destructor
-    virtual ~incompressibleHFDIBMomentumTransportModel()
-    {}
+    virtual ~incompressibleHFDIBMomentumTransportModel();
 
 
     // Member Functions
@@ -125,7 +127,10 @@ public:
     // Member Operators
 
         //- Disallow default bitwise assignment
-        void operator=(const incompressibleHFDIBMomentumTransportModel&) = delete;
+        void operator=
+        (
+            const incompressibleHFDIBMomentumTransportModel&
+        ) = delete;
 };
 
 

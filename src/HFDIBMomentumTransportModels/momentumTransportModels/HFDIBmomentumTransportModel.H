@@ -23,17 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::HFDIBmomentumTransportModel
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    HFDIBmomentumTransportModel.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef HFDIBmomentumTransportModel_H
@@ -54,7 +56,7 @@ Contributors
 namespace Foam
 {
 
-// Forward declarations
+// Forward declaration of classes
 class fvMesh;
 
 /*---------------------------------------------------------------------------*\
@@ -63,9 +65,9 @@ class fvMesh;
 
 class HFDIBmomentumTransportModel
 :
-    //~ public IOdictionary
     public momentumTransportModel
 {
+
 protected:
 
     // Protected data
@@ -108,12 +110,14 @@ public:
         );
 
         //- Disallow default bitwise copy construction
-        HFDIBmomentumTransportModel(const HFDIBmomentumTransportModel&) = delete;
+        HFDIBmomentumTransportModel
+        (
+            const HFDIBmomentumTransportModel&
+        ) = delete;
 
 
     //- Destructor
-    virtual ~HFDIBmomentumTransportModel()
-    {}
+    virtual ~HFDIBmomentumTransportModel();
 
 
     // Member Functions
@@ -215,6 +219,7 @@ public:
 
         //- Solve the turbulence equations and correct the turbulence viscosity
         virtual void correct(openHFDIBRANS& HFDIBRANS) = 0;
+
 
     // Member Operators
 

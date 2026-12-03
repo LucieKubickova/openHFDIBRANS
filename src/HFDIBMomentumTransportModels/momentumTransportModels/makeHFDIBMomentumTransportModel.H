@@ -23,17 +23,10 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #define makeHFDIBMomentumTransportModelTypes(                                  \
@@ -42,9 +35,10 @@ Contributors
     namespace Foam                                                             \
     {                                                                          \
         typedef BaseModel<Transport> Transport##BaseModel;                     \
-        typedef HFDIBLaminarModel<Transport##BaseModel>                             \
-            HFDIBLaminar##Transport##BaseModel;                                     \
-        typedef HFDIBRASModel<Transport##BaseModel> HFDIBRAS##Transport##BaseModel;\
+        typedef HFDIBLaminarModel<Transport##BaseModel>                        \
+            HFDIBLaminar##Transport##BaseModel;                                \
+        typedef HFDIBRASModel<Transport##BaseModel>                            \
+            HFDIBRAS##Transport##BaseModel;                                    \
     }
 
 
@@ -53,7 +47,7 @@ Contributors
                                                                                \
     namespace Foam                                                             \
     {                                                                          \
-        typedef HFDIBMomentumTransportModel                                         \
+        typedef HFDIBMomentumTransportModel                                    \
         <                                                                      \
             Alpha,                                                             \
             Rho,                                                               \
@@ -68,15 +62,16 @@ Contributors
         );                                                                     \
                                                                                \
                                                                                \
-        defineNamedTemplateTypeNameAndDebug(HFDIBLaminar##Transport##BaseModel, 0); \
+        defineNamedTemplateTypeNameAndDebug(                                   \
+                HFDIBLaminar##Transport##BaseModel, 0);                        \
                                                                                \
         defineTemplateRunTimeSelectionTable                                    \
-        (HFDIBLaminar##Transport##BaseModel, dictionary);                           \
+        (HFDIBLaminar##Transport##BaseModel, dictionary);                      \
                                                                                \
         addToRunTimeSelectionTable                                             \
         (                                                                      \
             Transport##baseModel,                                              \
-            HFDIBLaminar##Transport##BaseModel,                                     \
+            HFDIBLaminar##Transport##BaseModel,                                \
             dictionary                                                         \
         );                                                                     \
                                                                                \

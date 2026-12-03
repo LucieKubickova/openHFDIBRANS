@@ -23,25 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
-//~ #include "HFDIBRASModel.H"
+#include "HFDIBRASModel.H"
 
 // * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
 
 template<class BasicHFDIBMomentumTransportModel>
-void Foam::HFDIBRASModel<BasicHFDIBMomentumTransportModel>::printCoeffs(const word& type)
+void Foam::HFDIBRASModel<BasicHFDIBMomentumTransportModel>::
+printCoeffs(const word& type)
 {
     if (printCoeffs_)
     {
@@ -204,7 +198,8 @@ void Foam::HFDIBRASModel<BasicHFDIBMomentumTransportModel>::correct()
 
 
 template<class BasicHFDIBMomentumTransportModel>
-void Foam::HFDIBRASModel<BasicHFDIBMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRANS)
+void Foam::HFDIBRASModel<BasicHFDIBMomentumTransportModel>::
+correct(openHFDIBRANS& HFDIBRANS)
 {
     BasicHFDIBMomentumTransportModel::correct(HFDIBRANS);
 }

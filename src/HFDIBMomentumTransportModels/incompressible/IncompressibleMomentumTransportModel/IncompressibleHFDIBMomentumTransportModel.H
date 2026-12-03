@@ -23,17 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::incompressibleHFDIBMomentumTransportModel
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    IncompressibleHFDIBMomentumTransportModel.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef IncompressibleHFDIBMomentumTransportModel_H
@@ -98,23 +100,16 @@ public:
 
 
     //- Destructor
-    virtual ~IncompressibleHFDIBMomentumTransportModel()
-    {}
+    virtual ~IncompressibleHFDIBMomentumTransportModel();
 
 
     // Member Functions
 
         //- Return the laminar viscosity
-        virtual tmp<volScalarField> nu() const
-        {
-            return this->transport_.nu();
-        }
+        virtual tmp<volScalarField> nu() const;
 
         //- Return the laminar viscosity on patchi
-        virtual tmp<scalarField> nu(const label patchi) const
-        {
-            return this->transport_.nu(patchi);
-        }
+        virtual tmp<scalarField> nu(const label patchi) const;
 
         //- Return the effective stress tensor
         virtual tmp<volSymmTensorField> devSigma() const;

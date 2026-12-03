@@ -23,17 +23,21 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::HFDIBRASModel
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
     extended by connection with RAS turbulence modeling approach and
     wall functions (Kubickova and Isoz, 2023)
 
+SourceFiles
+    HFDIBRASModel.C
+
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef HFDIBRASModel_H
@@ -93,7 +97,8 @@ public:
 
     typedef typename BasicHFDIBMomentumTransportModel::alphaField alphaField;
     typedef typename BasicHFDIBMomentumTransportModel::rhoField rhoField;
-    typedef typename BasicHFDIBMomentumTransportModel::transportModel transportModel;
+    typedef typename BasicHFDIBMomentumTransportModel::transportModel
+        transportModel;
 
 
     //- Runtime type information

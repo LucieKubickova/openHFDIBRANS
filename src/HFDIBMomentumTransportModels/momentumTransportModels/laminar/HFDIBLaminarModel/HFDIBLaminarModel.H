@@ -76,7 +76,8 @@ public:
 
     typedef typename BasicHFDIBMomentumTransportModel::alphaField alphaField;
     typedef typename BasicHFDIBMomentumTransportModel::rhoField rhoField;
-    typedef typename BasicHFDIBMomentumTransportModel::transportModel transportModel;
+    typedef typename BasicHFDIBMomentumTransportModel::transportModel
+        transportModel;
 
 
     //- Runtime type information
@@ -165,7 +166,8 @@ public:
             //- Return the effective viscosity on patch
             virtual tmp<scalarField> nuEff(const label patchi) const;
 
-            //- Return the turbulence kinetic energy, i.e. 0 for HFDIBLaminar flow
+            //- Return the turbulence kinetic energy, i.e. 0 for HFDIBLaminar
+            //  flow
             virtual tmp<volScalarField> k() const;
 
             //- Return the turbulence kinetic energy dissipation rate,

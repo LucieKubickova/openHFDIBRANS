@@ -23,20 +23,15 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "incompressibleHFDIBMomentumTransportModel.H"
+
+using namespace Foam;
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -48,7 +43,8 @@ namespace Foam
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::incompressibleHFDIBMomentumTransportModel::incompressibleHFDIBMomentumTransportModel
+incompressibleHFDIBMomentumTransportModel::
+incompressibleHFDIBMomentumTransportModel
 (
     const geometricOneField&,
     const volVectorField& U,
@@ -65,43 +61,49 @@ Foam::incompressibleHFDIBMomentumTransportModel::incompressibleHFDIBMomentumTran
 {}
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::mu() const
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+incompressibleHFDIBMomentumTransportModel::
+~incompressibleHFDIBMomentumTransportModel()
+{}
+
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+tmp<volScalarField> incompressibleHFDIBMomentumTransportModel::mu() const
 {
     return nu();
 }
 
 
-Foam::tmp<Foam::scalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::mu(const label patchi) const
+tmp<scalarField>
+incompressibleHFDIBMomentumTransportModel::mu(const label patchi) const
 {
     return nu(patchi);
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::mut() const
+tmp<volScalarField> incompressibleHFDIBMomentumTransportModel::mut() const
 {
     return nut();
 }
 
 
-Foam::tmp<Foam::scalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::mut(const label patchi) const
+tmp<scalarField>
+incompressibleHFDIBMomentumTransportModel::mut(const label patchi) const
 {
     return nut(patchi);
 }
 
 
-Foam::tmp<Foam::volScalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::muEff() const
+tmp<volScalarField> incompressibleHFDIBMomentumTransportModel::muEff() const
 {
     return nuEff();
 }
 
 
-Foam::tmp<Foam::scalarField>
-Foam::incompressibleHFDIBMomentumTransportModel::muEff(const label patchi) const
+tmp<scalarField>
+incompressibleHFDIBMomentumTransportModel::muEff(const label patchi) const
 {
     return nuEff(patchi);
 }

@@ -30,9 +30,12 @@ Contributors
 
 \*---------------------------------------------------------------------------*/
 
+#include "HFDIBKOmega.H"
 #include "fvOptions.H"
 #include "bound.H"
 #include "OFstream.H"
+
+#include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -341,7 +344,12 @@ void HFDIBKOmega<BasicMomentumTransportModel>::correct
         omegaGSurfaceType_,
         omegaGBoundaryValue_
     );
-    HFDIBRANS.updateSurface(omegaGSurface_, omegaGSurfaceType_, omegaGBoundaryValue_);
+    HFDIBRANS.updateSurface
+    (
+        omegaGSurface_,
+        omegaGSurfaceType_,
+        omegaGBoundaryValue_
+    );
     omegaGSurface_.correctBoundaryConditions();
 
     eddyViscosity<HFDIBRASModel<BasicMomentumTransportModel>>::correct();

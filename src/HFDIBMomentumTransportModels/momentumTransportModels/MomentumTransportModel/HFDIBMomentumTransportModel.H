@@ -23,17 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::HFDIBMomentumTransportModel
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    HFDIBMomentumTransportModel.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef HFDIBMomentumTransportModel_H
@@ -114,7 +116,10 @@ public:
         );
 
         //- Disallow default bitwise copy construction
-        HFDIBMomentumTransportModel(const HFDIBMomentumTransportModel&) = delete;
+        HFDIBMomentumTransportModel
+        (
+            const HFDIBMomentumTransportModel&
+        ) = delete;
 
 
     // Selectors

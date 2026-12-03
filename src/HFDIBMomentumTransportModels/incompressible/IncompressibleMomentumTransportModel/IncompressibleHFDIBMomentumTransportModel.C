@@ -23,25 +23,22 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "IncompressibleHFDIBMomentumTransportModel.H"
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+using namespace Foam;
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class TransportModel>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::
 IncompressibleHFDIBMomentumTransportModel
 (
     const word& type,
@@ -74,8 +71,8 @@ IncompressibleHFDIBMomentumTransportModel
 // * * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * //
 
 template<class TransportModel>
-Foam::autoPtr<Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::New
+autoPtr<IncompressibleHFDIBMomentumTransportModel<TransportModel>>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::New
 (
     const volVectorField& U,
     const surfaceScalarField& phi,
@@ -107,16 +104,36 @@ Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::New
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 template<class TransportModel>
-Foam::tmp<Foam::volSymmTensorField>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::devSigma() const
+tmp<volScalarField> IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+nu() const
+{
+    return this->transport_.nu();
+}
+
+
+template<class TransportModel>
+tmp<scalarField> IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+nu(const label patchi) const
+{
+    return this->transport_.nu(patchi);
+}
+
+
+// ------------------------------------------------------------------------- //
+
+template<class TransportModel>
+tmp<volSymmTensorField>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::devSigma() const
 {
     return devTau();
 }
 
 
+// ------------------------------------------------------------------------- //
+
 template<class TransportModel>
-Foam::tmp<Foam::fvVectorMatrix>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::divDevSigma
+tmp<fvVectorMatrix>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::divDevSigma
 (
     volVectorField& U
 ) const
@@ -125,9 +142,11 @@ Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::divDevSigma
 }
 
 
+// ------------------------------------------------------------------------- //
+
 template<class TransportModel>
-Foam::tmp<Foam::volSymmTensorField>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+tmp<volSymmTensorField>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::
 devTau() const
 {
     NotImplemented;
@@ -136,9 +155,11 @@ devTau() const
 }
 
 
+// ------------------------------------------------------------------------- //
+
 template<class TransportModel>
-Foam::tmp<Foam::fvVectorMatrix>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+tmp<fvVectorMatrix>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::
 divDevTau
 (
     volVectorField& U
@@ -150,9 +171,11 @@ divDevTau
 }
 
 
+// ------------------------------------------------------------------------- //
+
 template<class TransportModel>
-Foam::tmp<Foam::fvVectorMatrix>
-Foam::IncompressibleHFDIBMomentumTransportModel<TransportModel>::
+tmp<fvVectorMatrix>
+IncompressibleHFDIBMomentumTransportModel<TransportModel>::
 divDevTau
 (
     const volScalarField& rho,

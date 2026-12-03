@@ -23,23 +23,20 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "HFDIBmomentumTransportModel.H"
 #include "volFields.H"
 #include "surfaceFields.H"
 #include "wallFvPatch.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+using namespace Foam;
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -49,41 +46,44 @@ namespace Foam
 }
 
 
-// * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
-
-
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::HFDIBmomentumTransportModel::HFDIBmomentumTransportModel
+HFDIBmomentumTransportModel::HFDIBmomentumTransportModel
 (
     const volVectorField& U,
     const surfaceScalarField& alphaRhoPhi,
     const surfaceScalarField& phi
 )
-: momentumTransportModel(U, alphaRhoPhi, phi)
-{
-}
+:
+    momentumTransportModel(U, alphaRhoPhi, phi)
+{}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+HFDIBmomentumTransportModel::~HFDIBmomentumTransportModel()
+{}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::tmp<Foam::surfaceScalarField> Foam::HFDIBmomentumTransportModel::phi() const
+tmp<surfaceScalarField> HFDIBmomentumTransportModel::phi() const
 {
     return phi_;
 }
 
 
-bool Foam::HFDIBmomentumTransportModel::read()
+bool HFDIBmomentumTransportModel::read()
 {
     return regIOobject::read();
 }
 
 
-void Foam::HFDIBmomentumTransportModel::validate()
+void HFDIBmomentumTransportModel::validate()
 {}
 
 
-void Foam::HFDIBmomentumTransportModel::correct()
+void HFDIBmomentumTransportModel::correct()
 {
     if (mesh_.changing())
     {
@@ -92,7 +92,7 @@ void Foam::HFDIBmomentumTransportModel::correct()
 }
 
 
-void Foam::HFDIBmomentumTransportModel::correct(openHFDIBRANS& HFDIBRANS)
+void HFDIBmomentumTransportModel::correct(openHFDIBRANS& HFDIBRANS)
 {
     if (mesh_.changing())
     {

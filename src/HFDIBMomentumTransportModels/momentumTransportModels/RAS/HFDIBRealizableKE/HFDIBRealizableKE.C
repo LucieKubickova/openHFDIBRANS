@@ -30,9 +30,12 @@ Contributors
 
 \*---------------------------------------------------------------------------*/
 
+#include "HFDIBRealizableKE.H"
 #include "fvOptions.H"
 #include "bound.H"
 #include "OFstream.H"
+
+#include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -56,7 +59,7 @@ tmp<volScalarField> HFDIBRealizableKE<BasicMomentumTransportModel>::rCmu
 
     volScalarField W
     (
-        (2*sqrt(2.0))*((S&S)&&S)
+        (2*sqrt(2.0))*((S & S) && S)
        /(
             magS*S2
           + dimensionedScalar(dimensionSet(0, 0, -3, 0, 0), small)
@@ -381,7 +384,12 @@ void HFDIBRealizableKE<BasicMomentumTransportModel>::correct
         epsilonGSurfaceType_,
         epsilonGBoundaryValue_
     );
-    HFDIBRANS.updateSurface(epsilonGSurface_, epsilonGSurfaceType_, epsilonGBoundaryValue_);
+    HFDIBRANS.updateSurface
+    (
+        epsilonGSurface_,
+        epsilonGSurfaceType_,
+        epsilonGBoundaryValue_
+    );
     epsilonGSurface_.correctBoundaryConditions();
 
     eddyViscosity<HFDIBRASModel<BasicMomentumTransportModel>>::correct();

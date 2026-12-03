@@ -23,17 +23,10 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "kinematicHFDIBMomentumTransportModels.H"
@@ -54,19 +47,19 @@ makeBaseHFDIBMomentumTransportModel
 // Laminar models
 // -------------------------------------------------------------------------- //
 
-#include "../../momentumTransportModels/lnInclude/HFDIBStokes.H"
+#include "HFDIBStokes.H"
 makeHFDIBLaminarModel(HFDIBStokes);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBGeneralizedNewtonian.H"
+#include "HFDIBGeneralizedNewtonian.H"
 makeHFDIBLaminarModel(HFDIBGeneralizedNewtonian);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBMaxwell.H"
+#include "HFDIBMaxwell.H"
 makeHFDIBLaminarModel(HFDIBMaxwell);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBGiesekus.H"
+#include "HFDIBGiesekus.H"
 makeHFDIBLaminarModel(HFDIBGiesekus);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBPTT.H"
+#include "HFDIBPTT.H"
 makeHFDIBLaminarModel(HFDIBPTT);
 
 
@@ -74,16 +67,17 @@ makeHFDIBLaminarModel(HFDIBPTT);
 // RAS models
 // -------------------------------------------------------------------------- //
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKOmega.H"
+#include "HFDIBKOmega.H"
 makeHFDIBRASModel(HFDIBKOmega);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKOmegaSST.H"
+#include "HFDIBKOmegaSST.H"
 makeHFDIBRASModel(HFDIBKOmegaSST);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKEpsilon.H"
+#include "HFDIBKEpsilon.H"
 makeHFDIBRASModel(HFDIBKEpsilon);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBRealizableKE.H"
+#include "HFDIBRealizableKE.H"
 makeHFDIBRASModel(HFDIBRealizableKE);
+
 
 // ************************************************************************* //
