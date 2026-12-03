@@ -23,73 +23,127 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::boundaryCell
 
 Description
-    struct for boundary cell
-
-SourceFiles
+    Data of a boundary cell of the immersed boundary: the boundary cell,
+    its inner and free-stream neighbour cells with their processors, the
+    surface point and normal, and the distances to the surface.
 
 Contributors
     Martin Isoz (2019-*), Martin Kotouč Šourek (2019-*),
     Ondřej Studeník (2020-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef boundaryCell_H
 #define boundaryCell_H
 
+#include "label.H"
+#include "scalar.H"
+#include "vector.H"
+#include "point.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 namespace Foam
 {
-    struct boundaryCell
-    {
-        // cell labels
-        label bCell_ = 0; // boundary cell
-        label iCell_ = 0; // inner cell
-        label fCell1_ = 0; // first free stream cell
-        label fCell2_ = 0; // second free stream cell
 
-        // proc labels
-        label iProc_ = -1; // proc of the inner cell
-        label iFace_ = -1; // label of the shared face at the proc-proc boundary
-        label fProc1_ = -1; // proc of the first free stream cell
-        label fProc2_ = -1; // proc of the second free stream cell
+/*---------------------------------------------------------------------------*\
+                        Class boundaryCell Declaration
+\*---------------------------------------------------------------------------*/
 
-        // interpolation info
-        vector sNorm_ = vector::zero;
-        point sPoint_ = vector::zero;
-        point fPoint1_ = vector::zero;
-        point fPoint2_ = vector::zero;
+struct boundaryCell
+{
 
-        // distances
-        scalar sigma_ = 0.0; // signed distance
-        scalar yOrtho_ = 0.0; // orthogonal distance
-        scalar yEff_ = 0.0; // effective distance
+    // Cell labels
 
-        // areas
-        scalar sArea_ = 0.0; // area of solid surface
+        //- Boundary cell
+        label bCell_;
 
-        // Constructor
-        boundaryCell():
-        bCell_(0),
-        iCell_(0),
-        fCell1_(0),
-        fCell2_(0),
-        iProc_(-1),
-        iFace_(-1),
-        fProc1_(-1),
-        fProc2_(-1),
-        sNorm_(vector::zero),
-        sPoint_(vector::zero),
-        fPoint1_(vector::zero),
-        fPoint2_(vector::zero),
-        sigma_(0.0),
-        yOrtho_(0.0),
-        yEff_(0.0),
-        sArea_(0.0)
-        {};
+        //- Inner cell
+        label iCell_;
 
-        // Copy constructor
+        //- First free stream cell
+        label fCell1_;
+
+        //- Second free stream cell
+        label fCell2_;
+
+
+    // Processor labels
+
+        //- Inner cell processor
+        label iProc_;
+
+        //- Shared face at the proc-proc boundary
+        label iFace_;
+
+        //- First free stream cell processor
+        label fProc1_;
+
+        //- Second free stream cell processor
+        label fProc2_;
+
+
+    // Interpolation info
+
+        //- Surface normal
+        vector sNorm_;
+
+        //- Surface point
+        point sPoint_;
+
+        //- First free stream point
+        point fPoint1_;
+
+        //- Second free stream point
+        point fPoint2_;
+
+
+    // Distances
+
+        //- Signed distance
+        scalar sigma_;
+
+        //- Orthogonal distance
+        scalar yOrtho_;
+
+        //- Effective distance
+        scalar yEff_;
+
+
+    // Areas
+
+        //- Area of the solid surface
+        scalar sArea_;
+
+
+    // Constructor
+
+        //- Construct null
+        boundaryCell()
+        :
+            bCell_(0),
+            iCell_(0),
+            fCell1_(0),
+            fCell2_(0),
+            iProc_(-1),
+            iFace_(-1),
+            fProc1_(-1),
+            fProc2_(-1),
+            sNorm_(vector::zero),
+            sPoint_(vector::zero),
+            fPoint1_(vector::zero),
+            fPoint2_(vector::zero),
+            sigma_(0.0),
+            yOrtho_(0.0),
+            yEff_(0.0),
+            sArea_(0.0)
+        {}
+
+        //- Construct from components
         boundaryCell
         (
             label bCell,
@@ -108,26 +162,39 @@ namespace Foam
             scalar yOrtho,
             scalar yEff,
             scalar sArea
-        ):
-        bCell_(bCell),
-        iCell_(iCell),
-        fCell1_(fCell1),
-        fCell2_(fCell2),
-        iProc_(iProc),
-        iFace_(iFace),
-        fProc1_(fProc1),
-        fProc2_(fProc2),
-        sNorm_(sNorm),
-        fPoint1_(fPoint1),
-        fPoint2_(fPoint2),
-        sigma_(sigma),
-        yOrtho_(yOrtho),
-        yEff_(yEff),
-        sArea_(sArea)
-        {};
+        )
+        :
+            bCell_(bCell),
+            iCell_(iCell),
+            fCell1_(fCell1),
+            fCell2_(fCell2),
+            iProc_(iProc),
+            iFace_(iFace),
+            fProc1_(fProc1),
+            fProc2_(fProc2),
+            sNorm_(sNorm),
+            sPoint_(sPoint),
+            fPoint1_(fPoint1),
+            fPoint2_(fPoint2),
+            sigma_(sigma),
+            yOrtho_(yOrtho),
+            yEff_(yEff),
+            sArea_(sArea)
+        {}
 
-        // Destructor
-        ~boundaryCell(){};
-    };
-}
+
+    //- Destructor
+    ~boundaryCell()
+    {}
+};
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 #endif
+
+// ************************************************************************* //
