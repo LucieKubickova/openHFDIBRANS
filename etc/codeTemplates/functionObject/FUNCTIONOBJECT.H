@@ -76,6 +76,9 @@ class FUNCTIONOBJECT
 :
     public fvMeshFunctionObject
 {
+
+private:
+
     // Private Data
 
         //- word

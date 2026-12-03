@@ -74,6 +74,9 @@ class CLASSNAME
 :
     public baseClassName
 {
+
+private:
+
     // Private Data
 
         dataType data_;

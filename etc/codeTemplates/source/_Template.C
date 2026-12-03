@@ -58,12 +58,16 @@ CLASSNAME::CLASSNAME()
 {}
 
 
+// ------------------------------------------------------------------------- //
+
 CLASSNAME::CLASSNAME(const dataType& data)
 :
     baseClassName(),
     data_(data)
 {}
 
+
+// ------------------------------------------------------------------------- //
 
 CLASSNAME::CLASSNAME(const CLASSNAME&)
 :

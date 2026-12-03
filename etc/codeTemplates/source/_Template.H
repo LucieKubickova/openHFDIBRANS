@@ -67,6 +67,9 @@ class CLASSNAME
 :
     public baseClassName
 {
+
+private:
+
     // Private Data
 
         //- Description of data_
