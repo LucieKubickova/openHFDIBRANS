@@ -91,19 +91,10 @@ label ibScheme::getIntOrder(List<intPoint>& intPoints)
     label intOrderToRtn = 0;
 
     // // loop over interpolation points
-    // forAll(intPoints, ip)
-    // {
-    //     if(intPoints[ip].iProc_ != -1)
-    //     {
-    //         ++intOrderToRtn;
-    //     }
-    // }
-
-    for (label ip = 1; ip < intPoints.size(); ++ip)
+        for (label ip = 1; ip < intPoints.size(); ++ip)
     {
         if (intPoints[ip].iProc_ == -1)
         {
-            ++intOrderToRtn;
             break;
         }
         ++intOrderToRtn;
