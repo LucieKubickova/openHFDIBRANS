@@ -247,7 +247,7 @@ ibDirichletBCs::~ibDirichletBCs()
 void ibDirichletBCs::setSizeToLists()
 {
     // Set size
-    scalar bCellSize = boundaryCells_[Pstream::myProcNo()].size()
+    scalar bCellSize = boundaryCells_[Pstream::myProcNo()].size();
     nutAtIB_[Pstream::myProcNo()].setSize(bCellSize);
     kAtIB_[Pstream::myProcNo()].setSize(bCellSize);
     uTauAtIB_[Pstream::myProcNo()].setSize(bCellSize);
