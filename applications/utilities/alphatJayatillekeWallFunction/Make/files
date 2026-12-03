@@ -1,3 +1,0 @@
-alphatJayatillekeWallFunctionFvPatchScalarField.C
-
-LIB = $(FOAM_USER_LIBBIN)/libalphatWallFunctions
