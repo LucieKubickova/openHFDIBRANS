@@ -23,17 +23,19 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
+Class
+    Foam::lineIntInfo
 
 Description
     class for interpolation
 
 SourceFiles
+    lineIntInfo.C
 
 Contributors
     Martin Isoz (2019-*), Martin Kotouč Šourek (2019-*),
     Ondřej Studeník (2020-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef lineIntInfo_H
@@ -42,94 +44,117 @@ Contributors
 #include "ibMesh.H"
 #include "intPoint.H"
 
-using namespace Foam;
+namespace Foam
+{
 
-//---------------------------------------------------------------------------//
+/*---------------------------------------------------------------------------*\
+                         Class lineIntInfo Declaration
+\*---------------------------------------------------------------------------*/
+
 class lineIntInfo
 {
-    typedef DynamicList<label> DynamicLabelList;
-    typedef DynamicList<scalar> DynamicScalarList;
-    typedef DynamicList<vector> DynamicVectorList;
-    typedef DynamicList<point> DynamicPointList;
 
-    protected:
+private:
 
-    // mesh reference
-    const Foam::fvMesh& mesh_;
-    ibMesh& ibMesh_;
+        typedef DynamicList<label> DynamicLabelList;
+        typedef DynamicList<scalar> DynamicScalarList;
+        typedef DynamicList<vector> DynamicVectorList;
+        typedef DynamicList<point> DynamicPointList;
 
-    // lists
-    List<label> ibCells_;
-    List<point> ibPoints_;
-    List<vector> ibNormals_;
-    bool correctIntPoints_;
+    // Private Data
 
-    private:
+         //- Points used for interp.
+        autoPtr<List<List<intPoint>>> intPointsPtr_;
 
-    autoPtr<List<List<intPoint>>> intPointsPtr_; // Points used for interp.
+    // Private Member Funtions
 
-    intPoint  findIntPoint
-    (
-        intPoint& fromP,
-        point& endP
-    );
+        intPoint  findIntPoint
+        (
+            intPoint& fromP,
+            point& endP
+        );
 
-    void correctIntPoint
-    (
-        point ibPoint,
-        intPoint& cPoint
-    );
+        void correctIntPoint
+        (
+            point ibPoint,
+            intPoint& cPoint
+        );
 
-    void sendAndRecvIntPoints
-    (
-        List<DynamicList<point>>& ibPointsToSend,
-        List<DynamicList<vector>>& ibNormalsToSend,
-        List<DynamicList<intPoint>>& intPointsToSend,
-        List<DynamicList<point>>& ibPointsRecv,
-        List<DynamicList<vector>>& ibNormalsRecv,
-        List<DynamicList<intPoint>>& intPointsRecv
-    );
+        void sendAndRecvIntPoints
+        (
+            List<DynamicList<point>>& ibPointsToSend,
+            List<DynamicList<vector>>& ibNormalsToSend,
+            List<DynamicList<intPoint>>& intPointsToSend,
+            List<DynamicList<point>>& ibPointsRecv,
+            List<DynamicList<vector>>& ibNormalsRecv,
+            List<DynamicList<intPoint>>& intPointsRecv
+        );
 
-    void returnSolvedIntPoints
-    (
-        List<DynamicList<intPoint>>& intPointsToCont,
-        List<DynamicList<intPoint>>& intPointsRecv,
-        List<DynamicList<intPoint>>& intPointsSolved
-    );
+        void returnSolvedIntPoints
+        (
+            List<DynamicList<intPoint>>& intPointsToCont,
+            List<DynamicList<intPoint>>& intPointsRecv,
+            List<DynamicList<intPoint>>& intPointsSolved
+        );
 
-    public:
 
-    // Constructors ------------------------------------------------
-    lineIntInfo
-    (
-        const fvMesh& mesh,
-        ibMesh& ibMesh,
-        List<label> ibCells,
-        List<point> ibPoints,
-        List<vector> ibNormals,
-        bool correctIntPoints
-    );
+protected:
 
-    // Destructors -------------------------------------------------
+    // Protected Data
+
+        // mesh reference
+        const Foam::fvMesh& mesh_;
+        ibMesh& ibMesh_;
+
+        // lists
+        List<label> ibCells_;
+        List<point> ibPoints_;
+        List<vector> ibNormals_;
+        bool correctIntPoints_;
+
+
+public:
+
+    // Constructors
+
+        //- Construct from components
+        lineIntInfo
+        (
+            const fvMesh& mesh,
+            ibMesh& ibMesh,
+            List<label> ibCells,
+            List<point> ibPoints,
+            List<vector> ibNormals,
+            bool correctIntPoints
+        );
+
+    //- Destructor
     ~lineIntInfo();
 
-    void setIntpInfo();
+    // Member Functions
 
-    void resetIntpInfo(label newSize)
-    {
-        intPointsPtr_.reset(new List<List<intPoint>>(newSize));
-    }
+        void setIntpInfo();
 
-    List<List<intPoint>>& getIntPoints()
-    {
-        return intPointsPtr_();
-    }
+        void resetIntpInfo(label newSize)
+        {
+            intPointsPtr_.reset(new List<List<intPoint>>(newSize));
+        }
 
-    const List<List<intPoint>>& getIntPoints() const
-    {
-        return intPointsPtr_();
-    }
+        List<List<intPoint>>& getIntPoints()
+        {
+            return intPointsPtr_();
+        }
+
+        const List<List<intPoint>>& getIntPoints() const
+        {
+            return intPointsPtr_();
+        }
 };
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
