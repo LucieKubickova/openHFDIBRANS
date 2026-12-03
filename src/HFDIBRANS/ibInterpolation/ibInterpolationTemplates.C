@@ -473,7 +473,8 @@ void ibInterpolation::interpolateToIntPoints
     forAll(intInfos, iInfo)
     {
         // set size
-        phiInIntPoints[iInfo].setSize(intInfos[iInfo].size());
+        // phiInIntPoints[iInfo].setSize(intInfos[iInfo].size());
+        phiInIntPoints[iInfo] = List<Type>(intInfos[iInfo].size(), Zero);
 
         // loop over intPoints
         forAll(intInfos[iInfo], iPoint)
@@ -482,7 +483,7 @@ void ibInterpolation::interpolateToIntPoints
             intPoint cPoint = intInfos[iInfo][iPoint];
             if (iPoint == 0) // skip the first intPoint (surface point)
             {
-                phiInIntPoints[iInfo][iPoint] *= 0.0;
+                phiInIntPoints[iInfo][iPoint] = Zero;
                 continue;
             }
 
