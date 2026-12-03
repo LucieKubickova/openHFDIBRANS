@@ -38,7 +38,4 @@ cd $cwd/applications/utilities/createLambdaBoundary
 cd $cwd/applications/utilities/correctLambdaBoundary
 ./Allwclean
 
-cd $cwd/applications/utilities/alphatJayatillekeWallFunction
-./Allwclean
-
 cd $cwd

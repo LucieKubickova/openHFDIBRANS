@@ -38,7 +38,4 @@ cd $cwd/applications/utilities/createLambdaBoundary
 cd $cwd/applications/utilities/correctLambdaBoundary
 ./Allwmake
 
-cd $cwd/applications/utilities/alphatJayatillekeWallFunction
-./Allwmake
-
 cd $cwd
