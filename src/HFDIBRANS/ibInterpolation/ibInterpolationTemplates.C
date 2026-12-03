@@ -23,26 +23,22 @@ License
     along with openHFDIBRANS. If not, see
     <http://www.gnu.org/licenses/lgpl.html>.
 
-InNamespace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
-
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 //~ #include "ibInterpolation.H"
 
 #define ORDER 2
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::outerInterp
 (
@@ -68,7 +64,13 @@ void ibInterpolation::outerInterp
 
     // get values in interpolation points
     List<List<Type>> phiInIntPoints(intInfos.size());
-    interpolateToIntPoints<Type, volTypeField>(phi, *interpPhi, intInfos, phiInIntPoints);
+    interpolateToIntPoints<Type, volTypeField>
+    (
+        phi,
+        *interpPhi,
+        intInfos,
+        phiInIntPoints
+    );
 
     // interpolate and assign values to the imposed field
     forAll(boundaryCells_[Pstream::myProcNo()], bCell)
@@ -89,7 +91,8 @@ void ibInterpolation::outerInterp
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::lambdaBasedInterp
 (
@@ -116,7 +119,13 @@ void ibInterpolation::lambdaBasedInterp
 
     // get values in interpolation points
     List<List<Type>> phiInIntPoints(intInfos.size());
-    interpolateToIntPoints<Type, volTypeField>(phi, *interpPhi, intInfos, phiInIntPoints);
+    interpolateToIntPoints<Type, volTypeField>
+    (
+        phi,
+        *interpPhi,
+        intInfos,
+        phiInIntPoints
+    );
 
     // interpolate and assign values to the imposed field
     forAll(surfaceCells_[Pstream::myProcNo()], sCell)
@@ -137,7 +146,8 @@ void ibInterpolation::lambdaBasedInterp
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::switchedInterp
 (
@@ -167,7 +177,13 @@ void ibInterpolation::switchedInterp
 
     // get values in interpolation points
     List<List<Type>> phiInIntPoints(intInfos.size());
-    interpolateToIntPoints<Type, volTypeField>(phi, *interpPhi, intInfos, phiInIntPoints);
+    interpolateToIntPoints<Type, volTypeField>
+    (
+        phi,
+        *interpPhi,
+        intInfos,
+        phiInIntPoints
+    );
 
     // interpolate and assign values to the imposed field
     forAll(boundaryCells_[Pstream::myProcNo()], bCell)
@@ -203,7 +219,8 @@ void ibInterpolation::switchedInterp
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::outerInnerInterp
 (
@@ -237,7 +254,13 @@ void ibInterpolation::outerInnerInterp
 
     // get values in interpolation points
     List<List<Type>> phiInIntPoints(intInfos.size());
-    interpolateToIntPoints<Type, volTypeField>(phi, *interpPhi, intInfos, phiInIntPoints);
+    interpolateToIntPoints<Type, volTypeField>
+    (
+        phi,
+        *interpPhi,
+        intInfos,
+        phiInIntPoints
+    );
 
     // interpolate and assign values to the imposed field
     forAll(boundaryCells_[Pstream::myProcNo()], bCell)
@@ -267,7 +290,8 @@ void ibInterpolation::outerInnerInterp
                 dirichletVals[bCell],
                 scales[bCell],
                 boundaryCells_[Pstream::myProcNo()][bCell].sigma_,
-                lineIntInfoBoundary_->getIntPoints()[bCell] // Note (LK): wrong interpolation info passed, but not used now
+                // Note (LK): wrong interpolation info passed, but not used now
+                lineIntInfoBoundary_->getIntPoints()[bCell]
             );
 
             if (Pstream::myProcNo() == iProc)
@@ -337,7 +361,8 @@ void ibInterpolation::outerInnerInterp
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::innerInterp
 (
@@ -365,7 +390,13 @@ void ibInterpolation::innerInterp
 
     // get values in interpolation points
     List<List<Type>> phiInIntPoints(intInfos.size());
-    interpolateToIntPoints<Type, volTypeField>(phi, *interpPhi, intInfos, phiInIntPoints);
+    interpolateToIntPoints<Type, volTypeField>
+    (
+        phi,
+        *interpPhi,
+        intInfos,
+        phiInIntPoints
+    );
 
     // prepare sync
     List<DynamicList<label>> labelsToSync(Pstream::nProcs());
@@ -389,12 +420,19 @@ void ibInterpolation::innerInterp
         scalar ds(0.0);
         if (Pstream::myProcNo() == iProc)
         {
-            ds = mag(mesh_.C()[inCellI] - boundaryCells_[Pstream::myProcNo()][bCell].sPoint_);
+            ds =
+                mag
+                (
+                    mesh_.C()[inCellI]
+                  - boundaryCells_[Pstream::myProcNo()][bCell].sPoint_
+                );
             ds *= -1;
         }
         else
         {
-            FatalError << "Inner interpolation not implemented in parallel" << exit(FatalError);
+            FatalError
+                << "Inner interpolation not implemented in parallel"
+                << exit(FatalError);
         }
 
         // Note (LK): logarithm of negative number?
@@ -404,7 +442,8 @@ void ibInterpolation::innerInterp
             dirichletVals[bCell],
             scales[bCell],
             ds,
-            lineIntInfoBoundary_->getIntPoints()[bCell] // Note (LK): wrong interpolation info passed, but not used now
+            // Note (LK): wrong interpolation info passed, but not used now
+            lineIntInfoBoundary_->getIntPoints()[bCell]
         );
 
         if (Pstream::myProcNo() == iProc)
@@ -461,7 +500,8 @@ void ibInterpolation::innerInterp
 }
 
 
-//---------------------------------------------------------------------------//
+// ------------------------------------------------------------------------- //
+
 template <typename Type, typename volTypeField>
 void ibInterpolation::interpolateToIntPoints
 (
@@ -485,7 +525,8 @@ void ibInterpolation::interpolateToIntPoints
         // loop over intPoints
         forAll(intInfos[iInfo], iPoint)
         {
-            // Note (LK): think about the inclusion of surface point in interpolation points
+            // Note (LK): think about the inclusion of surface point
+            // in interpolation points
             intPoint cPoint = intInfos[iInfo][iPoint];
             if (iPoint == 0) // skip the first intPoint (surface point)
             {
@@ -505,7 +546,8 @@ void ibInterpolation::interpolateToIntPoints
             else if (Pstream::myProcNo() == iProc)
             {
                 // interpolate and save
-                Type phiP = interpPhi.interpolate(cPoint.iPoint_, cPoint.iCell_);
+                Type phiP =
+                    interpPhi.interpolate(cPoint.iPoint_, cPoint.iCell_);
                 phiInIntPoints[iInfo][iPoint] = phiP;
             }
 
@@ -556,7 +598,12 @@ void ibInterpolation::interpolateToIntPoints
 
             forAll(recIPoints, iPoint)
             {
-                Type phiP = interpPhi.interpolate(recIPoints[iPoint], recICells[iPoint]);
+                Type phiP =
+                    interpPhi.interpolate
+                    (
+                        recIPoints[iPoint],
+                        recICells[iPoint]
+                    );
                 phisToRetr[proci].append(phiP);
             }
         }
