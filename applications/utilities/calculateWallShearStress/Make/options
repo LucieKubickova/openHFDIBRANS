@@ -6,6 +6,7 @@ EXE_INC = \
     -I../../../src/HFDIBRANS/lnInclude
 
 EXE_LIBS = \
+    -lmomentumTransportModels \
     -lincompressibleTransportModels \
     -lfiniteVolume \
     -L$(FOAM_USER_LIBBIN) \
