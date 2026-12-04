@@ -40,11 +40,6 @@ else
 // HFDIBRANS: add to U equation
 UEqn -= f;
 
-// HFDIBRANS: calculate f from under-relaxation // Note (LK): does not work well
-//~ scalar alpha = mesh.equationRelaxationFactor("U");
-//~ f = surface*(1 - alpha)/alpha*UEqn.A()*(Ui - U);
-//~ UEqn -= f;
-
 // HFDIBRANS: matrix manipulate
 //~ matrixManipulate(UEqn, Ui, surface);
 //~ {
