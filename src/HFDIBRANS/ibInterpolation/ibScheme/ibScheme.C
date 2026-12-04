@@ -61,8 +61,8 @@ label ibScheme::getIntOrder
     // prepare label to return
     label intOrderToRtn(0);
 
-    // // loop over interpolation points
-        for (label ip = 1; ip < intPoints.size(); ++ip)
+    // loop over interpolation points
+    for (label ip = 1; ip < intPoints.size(); ++ip)
     {
         if (intPoints[ip].iProc_ == -1)
         {
