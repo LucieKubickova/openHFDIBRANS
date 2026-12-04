@@ -138,16 +138,16 @@ void stlModel::classifyCell
 
 			if (centerInside)
 			{
-				cBody = 0.5*(1.0 - Foam::tanh(-1*dist*intSpan_/cellSize));
+				cBody = 0.5*(Foam::tanh(intSpan_*dist/cellSize) + 1.0);;
 			}
 			else
 			{
-				cBody = 0.5*(1.0 - Foam::tanh(-1*dist*intSpan_/cellSize));
+				cBody = 0.5*(-1.0*Foam::tanh(intSpan_*dist/cellSize) + 1.0);;
 			}
 		}
 
 		// Clip field values
-		lambda[cellI] += cBody;
+		lambda[cellI] = max(cBody, lambda[cellI]);
 		lambda[cellI] = min(max(0.0, lambda[cellI]), 1.0);
 	}
 }

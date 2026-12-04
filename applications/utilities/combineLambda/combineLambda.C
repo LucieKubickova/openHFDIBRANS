@@ -69,7 +69,8 @@ int main(int argc, char *argv[])
 	// }
 	forAll(lambda, cellI)
 	{
-		lambda[cellI] = min(1 - lambda[cellI] + lambda1[cellI], 1);
+		lambda[cellI] = max(1 - lambda[cellI], lambda1[cellI]);
+		lambda[cellI] = min(max(0.0, lambda[cellI]), 1.0);
 	}
 
 	lambda.write();
