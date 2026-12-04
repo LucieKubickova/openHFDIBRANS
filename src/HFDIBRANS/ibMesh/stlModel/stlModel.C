@@ -138,11 +138,11 @@ void stlModel::classifyCell
 
 			if (centerInside)
 			{
-				cBody = 0.5*(Foam::tanh(intSpan_*dist/cellSize) + 1.0);
+				cBody = 0.5*(1.0 - Foam::tanh(-1*dist*intSpan_/cellSize));
 			}
 			else
 			{
-				cBody = 0.5*(-1.0*Foam::tanh(intSpan_*dist/cellSize) + 1.0);
+				cBody = 0.5*(1.0 - Foam::tanh(-1*dist*intSpan_/cellSize));
 			}
 		}
 
