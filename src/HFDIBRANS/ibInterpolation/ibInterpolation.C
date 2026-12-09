@@ -1512,12 +1512,6 @@ void ibInterpolation::calculateBoundaryDist
         yEffi_[outCellI] = yEff;
     }
 
-    // Note (LK): write check, remove
-    surfNorm_.write();
-    sigmai_.write();
-    yOrthoi_.write();
-    yEffi_.write();
-
     // post processing (now only possible averaging)
     postProcessYOrtho();
 }
