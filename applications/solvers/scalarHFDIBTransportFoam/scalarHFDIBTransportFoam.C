@@ -108,7 +108,7 @@ int main(int argc, char *argv[])
 
                 // HFDIBRANS: add to T equation
                 TEqn -= Tq;
-                            
+
                 solve(TEqn);
 
                 Info<< "HFDIB: Max error in T -> Ti is "

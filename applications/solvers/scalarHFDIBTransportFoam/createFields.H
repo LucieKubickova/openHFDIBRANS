@@ -109,7 +109,7 @@ dimensionedScalar DT
     transportProperties.lookup("DT")
 );
 
-Info << "Creating field DTEff\n" << endl;
+Info<< "Creating field DTEff\n" << endl;
 volScalarField DTEff
 (
     IOobject
