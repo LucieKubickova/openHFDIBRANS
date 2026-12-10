@@ -85,7 +85,7 @@ PIMPLE
     nNonOrthogonalCorrectors 1;
     pRefCell 1001;
     pRefValue 0;
-    
+
     //~ consistent         yes;
     consistent         no;
 
@@ -108,7 +108,7 @@ SIMPLE
 {
     nNonOrthogonalCorrectors 1;
     consistent yes;
-    
+
     residualControl
     {
         p           1e-12;

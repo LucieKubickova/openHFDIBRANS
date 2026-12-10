@@ -1,9 +1,9 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-| =========                 |                                                 |
-| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  2.3.0                                 |
-|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
-|    \\/     M anipulation  |                                                 |
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  8
+     \\/     M anipulation  |
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -27,7 +27,7 @@ geometry
         point2  (0.1 0.0  0.1);
         radius  0.01;
     }
-    
+
     refinementBox
     {
         type searchableBox;
@@ -149,6 +149,5 @@ writeFlags
 debug 0;
 
 mergeTolerance 1e-6;
-
 
 // ************************************************************************* //
