@@ -22,7 +22,7 @@ License
     along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Application
-    buoyantBoussinesqSimpleFoam
+    buoyantBoussinesqSimpleHFDIBRANSFoam
 
 Group
     grpHeatTransferSolvers
