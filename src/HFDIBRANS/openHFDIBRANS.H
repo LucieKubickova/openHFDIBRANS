@@ -9,20 +9,20 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-	openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Class
-	Foam::openHFDIBRANS
+    Foam::openHFDIBRANS
 
 Description
     implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
@@ -30,7 +30,7 @@ Description
     wall functions (Kubickova and Isoz, 2023)
 
 SourceFiles
-	openHFDIBRANS.C
+    openHFDIBRANS.C
 
 Contributors
     Federico Municchi (2016),
@@ -46,120 +46,221 @@ Contributors
 
 #define ORDER 2
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                        Class openHFDIBRANS Declaration
+\*---------------------------------------------------------------------------*/
+
 class openHFDIBRANS
 {
-    private:
 
-    // Private data types ------------------------------------------
+private:
 
-    // mesh related parameters
-    const fvMesh& mesh_;
+    // Private Data
 
-    // lambda related
-    volScalarField& body_;
-    scalar thrSurf_;
+        // mesh related parameters
+        const fvMesh& mesh_;
 
-    // dictionaries
-    IOdictionary HFDIBDEMDict_;
-    IOdictionary fvSchemes_;
-    dictionary HFDIBOuterSchemes_;
+        // lambda related
+        volScalarField& body_;
+        scalar thrSurf_;
 
-    // lists of cells relevant to imposed fields
-    List<DynamicList<boundaryCell>> boundaryCells_;
-    List<DynamicList<surfaceCell>> surfaceCells_;
-    List<DynamicList<label>> internalCells_;
-    labelField isBoundaryCell_;
+        // dictionaries
+        IOdictionary HFDIBDEMDict_;
+        IOdictionary fvSchemes_;
+        dictionary HFDIBOuterSchemes_;
 
-    // mesh class with auxiliar functions
-    autoPtr<ibMesh> ibMesh_;
+        // lists of cells relevant to imposed fields
+        List<DynamicList<boundaryCell>> boundaryCells_;
+        List<DynamicList<surfaceCell>> surfaceCells_;
+        List<DynamicList<label>> internalCells_;
+        labelField isBoundaryCell_;
 
-    // interpolation class
-    autoPtr<ibInterpolation> ibInterpolation_;
+        // mesh class with auxiliar functions
+        autoPtr<ibMesh> ibMesh_;
 
-    // wall functions class
-    autoPtr<ibDirichletBCs> ibDirichletBCs_;
+        // interpolation class
+        autoPtr<ibInterpolation> ibInterpolation_;
 
-    // properties of the solid
-    bool solveTInSolid_;
-    scalar alphaInSolid_;
+        // wall functions class
+        autoPtr<ibDirichletBCs> ibDirichletBCs_;
 
-    // options
-    bool save_;
-    bool cpDisToInner_;
-    bool scaleDisG_;
-    bool scaleG_;
-    scalar scaleCoeff_;
-    scalar scaleCoeffG_;
-    bool useYEff_;
-    bool assignNut_;
+        // properties of the solid
+        bool solveTInSolid_;
+        scalar alphaInSolid_;
 
-    // save
-    word outDir_;
+        // options
+        bool save_;
+        bool cpDisToInner_;
+        bool scaleDisG_;
+        bool scaleG_;
+        scalar scaleCoeff_;
+        scalar scaleCoeffG_;
+        bool useYEff_;
+        bool assignNut_;
 
-    public:
+        // save
+        word outDir_;
 
-    // Constructors ----------------------------------------------------
-    openHFDIBRANS(const fvMesh& mesh, volScalarField& body);
 
-    // Destructors -----------------------------------------------------
+public:
+
+    // Constructors
+
+        //- Construct from components
+        openHFDIBRANS(const fvMesh& mesh, volScalarField& body);
+
+    // Destructor
     ~openHFDIBRANS();
 
-    // Public methods --------------------------------------------------
+    // Memeber Functions
 
-    // compute imposed fields
-    void computeUi(volVectorField& U, volVectorField& Ui, word surfType, vector UIn, scalar boundaryVal);
-    void computeKi(volScalarField& k, volScalarField& ki, volScalarField& nu, scalar boundaryVal);
-    void computeTi(volScalarField& T, volScalarField& Ti, word surfType, scalar TIn, scalar boundaryVal);
+        // Compute imposed fields
+        void computeUi
+        (
+            volVectorField& U,
+            volVectorField& Ui,
+            word surfType,
+            vector UIn,
+            scalar boundaryVal
+        );
+        void computeKi
+        (
+            volScalarField& k,
+            volScalarField& ki,
+            volScalarField& nu,
+            scalar boundaryVal
+        );
+        void computeTi
+        (
+            volScalarField& T,
+            volScalarField& Ti,
+            word surfType,
+            scalar TIn,
+            scalar boundaryVal
+        );
 
-    // update friction velocity
-    void updateUTau(volScalarField& k);
+        // Update friction velocity
+        void updateUTau(volScalarField& k);
 
-    // correct values
-    void correctNut(volScalarField& nut, volScalarField& k, volScalarField& nu);
-    void correctAlphat(volScalarField& alphat, const volScalarField& nu, volScalarField& surface);
-    void correctOmegaG(volScalarField& omega, volScalarField::Internal& G, const volVectorField& U, volScalarField& k, volScalarField& nu, volScalarField& surface);
-    void correctEpsilonG(volScalarField& epsilon, volScalarField::Internal& G, const volVectorField& U, volScalarField& k, volScalarField& nu, volScalarField& surface);
+        // Correct values
+        void correctNut
+        (
+            volScalarField& nut,
+            volScalarField& k,
+            volScalarField& nu
+        );
+        void correctAlphat
+        (
+            volScalarField& alphat,
+            const volScalarField& nu,
+            volScalarField& surface
+        );
+        void correctOmegaG
+        (
+            volScalarField& omega,
+            volScalarField::Internal& G,
+            const volVectorField& U,
+            volScalarField& k,
+            volScalarField& nu,
+            volScalarField& surface
+        );
+        void correctEpsilonG
+        (
+            volScalarField& epsilon,
+            volScalarField::Internal& G,
+            const volVectorField& U,
+            volScalarField& k,
+            volScalarField& nu,
+            volScalarField& surface
+        );
 
-    // set values inside solid
-    void setScalarInSolid(volScalarField& phi, scalar value, scalar threshold = 0.5);
-    void correctAlphaInSolid(volScalarField& alpha);
+        // Set values inside solid
+        void setScalarInSolid
+        (
+            volScalarField& phi,
+            scalar value,
+            scalar threshold = 0.5
+        );
+        void correctAlphaInSolid(volScalarField& alpha);
 
-    // create and return surface field
-    void createBaseSurface(volScalarField& surface, word surfType, scalar boundaryValue);
-    void updateSurface(volScalarField& surface, word surfType, scalar boundaryValue);
-    void correctSurfaceByNormal(volSymmTensorField& normSurface, volScalarField& surface, scalar bodyOnLimit);
-    void calculateSurfaceArea();
+        // Create and return surface field
+        void createBaseSurface
+        (
+            volScalarField& surface,
+            word surfType,
+            scalar boundaryValue
+        );
+        void updateSurface
+        (
+            volScalarField& surface,
+            word surfType,
+            scalar boundaryValue
+        );
+        void correctSurfaceByNormal
+        (
+            volSymmTensorField& normSurface,
+            volScalarField& surface,
+            scalar bodyOnLimit
+        );
+        void calculateSurfaceArea();
 
-    // calculations
-    void calculateWallShearStress(volVectorField& tauw, const volVectorField& U, const volScalarField& nu);
-    void calculateForces(volVectorField& fN, volVectorField& fT, volVectorField& tauw, const volScalarField& p, dictionary forceDict);
-    void calculateForceCoeffs(scalar& Cl, scalar& Cd, volVectorField& fN, volVectorField& fT, dictionary forceDict);
+        // Calculations
+        void calculateWallShearStress
+        (
+            volVectorField& tauw,
+            const volVectorField& U,
+            const volScalarField& nu
+        );
+        void calculateForces
+        (
+            volVectorField& fN,
+            volVectorField& fT,
+            volVectorField& tauw,
+            const volScalarField& p,
+            dictionary forceDict
+        );
+        void calculateForceCoeffs
+        (
+            scalar& Cl,
+            scalar& Cd,
+            volVectorField& fN,
+            volVectorField& fT,
+            dictionary forceDict
+        );
 
-    // correct y for blending functions in kOmegaSST
-    void correctY(volScalarField& y, bool recreate);
+        // Correct y for blending functions in kOmegaSST
+        void correctY(volScalarField& y, bool recreate);
 
-    // bound fields
-    void bound(volScalarField& phi, dimensionedScalar& phiMin);
+        // Bound fields
+        void bound(volScalarField& phi, dimensionedScalar& phiMin);
 
-    // get functions
-    volScalarField& getNuti()
-    {
-        return ibDirichletBCs_->getNuti();
-    }
+        // Access
 
-    volScalarField& getUTaui()
-    {
-        return ibDirichletBCs_->getUTaui();
-    }
+            volScalarField& getNuti()
+            {
+                return ibDirichletBCs_->getNuti();
+            }
 
-	volScalarField& getLambda() const
-	{
-		return body_;
-	}
+            volScalarField& getUTaui()
+            {
+                return ibDirichletBCs_->getUTaui();
+            }
+
+            volScalarField& getLambda() const
+            {
+                return body_;
+            }
 };
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

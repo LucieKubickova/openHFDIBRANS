@@ -9,34 +9,32 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Class
-	Foam::HFDIBRASModels::HFDIBRealizableKE
+    Foam::HFDIBRASModels::HFDIBRealizableKE
 
 Description
-	An implementation of the Shih realizable k-epsilon two-equation turbulence
-	model asjusted for use with HFDIB.
+    An implementation of the Shih realizable k-epsilon two-equation turbulence
+    model asjusted for use with HFDIB.
 
 SourceFiles
-	HFDIBRealizableKE.C
+    HFDIBRealizableKE.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -54,7 +52,7 @@ namespace HFDIBRASModels
 {
 
 /*---------------------------------------------------------------------------*\
-                        Class HFDIBRealizableKE Declaration
+                      Class HFDIBRealizableKE Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -79,25 +77,25 @@ protected:
 
 
         //- Fields
-		volScalarField k_;
-		volScalarField epsilon_;
-		volScalarField kSurface_;
-		volScalarField epsilonGSurface_;
-		volScalarField ki_;
-		volScalarField kQ_;
-		volScalarField nu_;
+        volScalarField k_;
+        volScalarField epsilon_;
+        volScalarField kSurface_;
+        volScalarField epsilonGSurface_;
+        volScalarField ki_;
+        volScalarField kQ_;
+        volScalarField nu_;
 
         //- Dictionaries
-		IOdictionary HFDIBDEMDict_;
+        IOdictionary HFDIBDEMDict_;
 
         //- Equations settings
-		word kSurfaceType_;
-		word epsilonGSurfaceType_;
-		scalar kBoundaryValue_;
-		scalar epsilonGBoundaryValue_;
+        word kSurfaceType_;
+        word epsilonGSurfaceType_;
+        scalar kBoundaryValue_;
+        scalar epsilonGBoundaryValue_;
 
         //- Options
-		bool useKQ_;
+        bool useKQ_;
 
     // Protected Member Functions
 
@@ -119,12 +117,12 @@ protected:
         virtual tmp<fvScalarMatrix> kSource() const;
         virtual tmp<fvScalarMatrix> epsilonSource() const;
         virtual void matrixManipulate
-		(
-			fvScalarMatrix& eqn,
-			volScalarField& phi,
-			volScalarField& surface,
-			volScalarField& lambda
-		);
+        (
+            fvScalarMatrix& eqn,
+            volScalarField& phi,
+            volScalarField& surface,
+            volScalarField& lambda
+        );
 
 
 public:

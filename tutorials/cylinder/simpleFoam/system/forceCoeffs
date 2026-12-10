@@ -33,3 +33,5 @@ forceCoeffs
     lRef            1.0;   // reference length (length of the body)
     Aref            2e-05;   // frontal projected area in m^2
 }
+
+// ************************************************************************* //

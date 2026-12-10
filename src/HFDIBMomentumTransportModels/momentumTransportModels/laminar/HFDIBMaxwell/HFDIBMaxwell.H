@@ -25,8 +25,8 @@ Class
     Foam::HFDIBLaminarModels::HFDIBMaxwell
 
 Description
-    Generalised HFDIBMaxwell model for viscoelasticity using the upper-convected time
-    derivative of the stress tensor with support for multiple modes.
+    Generalised HFDIBMaxwell model for viscoelasticity using the upper-convected
+    time derivative of the stress tensor with support for multiple modes.
 
     See http://en.wikipedia.org/wiki/Upper-convected_HFDIBMaxwell_model
         http://en.wikipedia.org/wiki/Generalized_HFDIBMaxwell_model
@@ -70,7 +70,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class HFDIBMaxwell Declaration
+                        Class HFDIBMaxwell Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>

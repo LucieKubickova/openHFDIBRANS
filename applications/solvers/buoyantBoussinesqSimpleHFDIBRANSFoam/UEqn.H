@@ -55,7 +55,7 @@ if (simple.momentumPredictor())
 // calculate error
 scalar error(0.0);
 error = max(mag(surfaceU*(Ui - U))).value();
-Info << "HFDIBRANS: Max error in U -> Ui is " << error << endl;
+Info<< "HFDIBRANS: Max error in U -> Ui is " << error << endl;
 
 // apply correction
 U += 1.0*surfaceU*(Ui - U);

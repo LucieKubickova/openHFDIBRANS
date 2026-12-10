@@ -9,30 +9,31 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
+#include "HFDIBKEpsilon.H"
 #include "fvOptions.H"
 #include "bound.H"
 #include "OFstream.H"
+
+#include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -83,13 +84,14 @@ tmp<fvScalarMatrix> HFDIBKEpsilon<BasicMomentumTransportModel>::epsilonSource
     );
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKEpsilon<BasicMomentumTransportModel>::matrixManipulate
 (
     fvScalarMatrix& eqn,
     volScalarField& phi,
     volScalarField& surface,
-	volScalarField& lambda
+    volScalarField& lambda
 )
 {
     DynamicList<label> cells;
@@ -109,6 +111,7 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::matrixManipulate
 
     eqn.setValues(UCells, UPhis);
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -283,7 +286,7 @@ HFDIBKEpsilon<BasicMomentumTransportModel>::HFDIBKEpsilon
     HFDIBRASDict.lookup("disGSurfaceType") >> epsilonGSurfaceType_;
     kBoundaryValue_ = readScalar(HFDIBRASDict.lookup("kBoundaryValue"));
     epsilonGBoundaryValue_
-		= readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
+        = readScalar(HFDIBRASDict.lookup("disGBoundaryValue"));
     useKQ_ = HFDIBRASDict.lookupOrDefault<bool>("useKSource", true);
 
     // bound
@@ -323,7 +326,7 @@ bool HFDIBKEpsilon<BasicMomentumTransportModel>::read()
 template<class BasicMomentumTransportModel>
 void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
 (
-	openHFDIBRANS& HFDIBRANS
+    openHFDIBRANS& HFDIBRANS
 )
 {
     if (!this->turbulence_)
@@ -346,12 +349,17 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: create surface for epsilon
     HFDIBRANS.createBaseSurface
-	(
-		epsilonGSurface_,
-		epsilonGSurfaceType_,
-		epsilonGBoundaryValue_
-	);
-    HFDIBRANS.updateSurface(epsilonGSurface_, epsilonGSurfaceType_, epsilonGBoundaryValue_);
+    (
+        epsilonGSurface_,
+        epsilonGSurfaceType_,
+        epsilonGBoundaryValue_
+    );
+    HFDIBRANS.updateSurface
+    (
+        epsilonGSurface_,
+        epsilonGSurfaceType_,
+        epsilonGBoundaryValue_
+    );
     epsilonGSurface_.correctBoundaryConditions();
 
     eddyViscosity<HFDIBRASModel<BasicMomentumTransportModel>>::correct();
@@ -399,12 +407,12 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
 
     // HFDIBRANS: matrix manipulate
     matrixManipulate
-	(
-		epsEqn.ref(),
-		epsilon_,
-		epsilonGSurface_,
-		HFDIBRANS.getLambda()
-	);
+    (
+        epsEqn.ref(),
+        epsilon_,
+        epsilonGSurface_,
+        HFDIBRANS.getLambda()
+    );
 
     solve(epsEqn);
     fvOptions.correct(epsilon_);
@@ -452,8 +460,8 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
     // HFDIBRANS: correction
     if (useKQ_)
     {
-        Info << "HFDIBRANS: Max error in k -> ki is "
-			 << (max(kSurface_*(ki_ - k_)).value()) << endl;
+        Info<< "HFDIBRANS: Max error in k -> ki is "
+             << (max(kSurface_*(ki_ - k_)).value()) << endl;
         k_ += 1.0*kSurface_*(ki_ - k_);
     }
 
@@ -465,11 +473,13 @@ void HFDIBKEpsilon<BasicMomentumTransportModel>::correct
     this->nut_.correctBoundaryConditions();
 }
 
+
 template<class BasicMomentumTransportModel>
 void HFDIBKEpsilon<BasicMomentumTransportModel>::correct()
 {
-    Info << "HFDIBKEpsilon::correct() not implemented" << endl;
+    Info<< "HFDIBKEpsilon::correct() not implemented" << endl;
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

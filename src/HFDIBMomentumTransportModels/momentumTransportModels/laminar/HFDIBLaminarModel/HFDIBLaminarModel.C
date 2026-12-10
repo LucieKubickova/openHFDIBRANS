@@ -66,8 +66,16 @@ Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::HFDIBLaminarModel
         transport
     ),
 
-    HFDIBLaminarDict_(this->subOrEmptyDict("laminar")), // Note: do not change to HFDIBLaminar
-    printCoeffs_(HFDIBLaminarDict_.lookupOrDefault<Switch>("printCoeffs", false)),
+    // Note: do not change to HFDIBLaminar
+    HFDIBLaminarDict_(this->subOrEmptyDict("laminar")),
+    printCoeffs_
+    (
+        HFDIBLaminarDict_.lookupOrDefault<Switch>
+        (
+            "printCoeffs",
+            false
+        )
+    ),
     coeffDict_(HFDIBLaminarDict_.optionalSubDict(type + "Coeffs"))
 {
     // Force the construction of the mesh deltaCoeffs which may be needed
@@ -103,9 +111,10 @@ Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::New
     {
         const word modelType
         (
-            modelDict.subDict("laminar").found("model") // Note: do not change to HFDIBLaminar
-          ? modelDict.subDict("laminar").lookup("model") // Note: do not change to HFDIBLaminar
-          : modelDict.subDict("laminar").lookup("laminarModel") // Note: do not change to HFDIBLaminar
+            // Note: do not change to HFDIBLaminar
+            modelDict.subDict("laminar").found("model")
+          ? modelDict.subDict("laminar").lookup("model")
+          : modelDict.subDict("laminar").lookup("laminarModel")
         );
 
         Info<< "Selecting HFDIBLaminar stress model " << modelType << endl;
@@ -139,12 +148,14 @@ Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::New
     else
     {
         Info<< "Selecting HFDIBLaminar stress model "
-            << HFDIBLaminarModels::HFDIBStokes<BasicHFDIBMomentumTransportModel>::typeName
+            << HFDIBLaminarModels::
+               HFDIBStokes<BasicHFDIBMomentumTransportModel>::typeName
             << endl;
 
         return autoPtr<HFDIBLaminarModel>
         (
-            new HFDIBLaminarModels::HFDIBStokes<BasicHFDIBMomentumTransportModel>
+            new HFDIBLaminarModels::
+            HFDIBStokes<BasicHFDIBMomentumTransportModel>
             (
                 alpha,
                 rho,
@@ -165,7 +176,8 @@ bool Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::read()
 {
     if (BasicHFDIBMomentumTransportModel::read())
     {
-        HFDIBLaminarDict_ <<= this->subDict("laminar"); // Note: do not change to HFDIBLaminar
+        // Note: do not change to HFDIBLaminar
+        HFDIBLaminarDict_ <<= this->subDict("laminar");
 
         coeffDict_ <<= HFDIBLaminarDict_.optionalSubDict(type() + "Coeffs");
 
@@ -275,9 +287,11 @@ void Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::correct()
 
 
 template<class BasicHFDIBMomentumTransportModel>
-void Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::correct(openHFDIBRANS& HFDIBRANS)
+void Foam::HFDIBLaminarModel<BasicHFDIBMomentumTransportModel>::
+correct(openHFDIBRANS& HFDIBRANS)
 {
     BasicHFDIBMomentumTransportModel::correct();
 }
+
 
 // ************************************************************************* //

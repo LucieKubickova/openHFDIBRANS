@@ -57,7 +57,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class HFDIBGiesekus Declaration
+                        Class HFDIBGiesekus Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -110,7 +110,6 @@ public:
 
         //- Disallow default bitwise copy construction
         HFDIBGiesekus(const HFDIBGiesekus&) = delete;
-
 
 
     //- Destructor

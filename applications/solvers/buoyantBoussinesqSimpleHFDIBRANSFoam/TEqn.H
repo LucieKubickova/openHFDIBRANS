@@ -47,7 +47,7 @@ solve(TEqn);
 // calculate error
 scalar errorT(0.0);
 errorT = max(mag(surfaceT*(Ti - T))).value();
-Info << "HFDIBRANS: Max error in T -> Ti is " << errorT << endl;
+Info<< "HFDIBRANS: Max error in T -> Ti is " << errorT << endl;
 
 // apply correction
 T += 1.0*surfaceT*(Ti - T);

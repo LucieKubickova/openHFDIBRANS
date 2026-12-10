@@ -1,0 +1,1148 @@
+#!/usr/bin/env python3
+#------------------------------------------------------------------------------
+#                        _   _ ____ ____ _____ _____ _____ _____ _    _  _____
+#                       | | | |  __|  _ \_   _|  __ \  __ \  _  \ \  | |/  _  \
+#  ___  _ __   ___ _ __ | |_| | |_ | | | || | | |_/ / |_/ / |_| |  \ | |  |_|_/
+# / _ \| '_ \ / _ \ '_ \|  _  |  _|| | | || | |  __ \  _ ||  _  | \ \| |\___  \
+#| (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_| |
+# \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
+#      | |                    H ybrid F ictitious D omain - I mmersed B oundary
+#      |_|                   with R eynolds A veraged N avier S tokes equations
+#------------------------------------------------------------------------------
+# License
+#     openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
+#     (LGPL).
+#
+#     Everyone is permitted to copy and distribute verbatim copies of this
+#     license document, but changing it is not allowed.
+#
+#     This version of the GNU Lesser General Public License incorporates the
+#     terms and conditions of version 3 of the GNU General Public License,
+#     supplemented by the additional permissions listed below.
+#
+#     You should have received a copy of the GNU Lesser General Public License
+#     along with openHFDIBRANS. If not, see
+#     <http://www.gnu.org/licenses/lgpl.html>.
+#
+# Script
+#     foamStyle
+#
+# Description
+#     Checker and conservative auto-formatter for the OpenFOAM Foundation
+#     coding style guide (https://openfoam.org/dev/coding-style-guide/).
+#
+#     Only whitespace-level and token-spacing changes are applied
+#     automatically (they cannot change the compiled code). Layout rules
+#     that need judgement (line splitting, brace placement, unbraced
+#     bodies, ...) are reported only.
+#
+# Usage
+#     foamStyle [options] [files/dirs ...]
+#
+#     Without paths, all git-tracked *.C/*.H files are processed.
+#     Symlinks (lnInclude) are always skipped.
+#
+#     -fix          apply the automatic fixes in place
+#     -diff         print a unified diff of the automatic fixes, write nothing
+#     -wrap         with -fix/-diff: split long one-line statements after
+#                   '=', at '<<', or into an OpenFOAM-style argument list
+#     -strict       also enable rules that are off by default (N001)
+#     -templates D  codeTemplates directory for H002 (default:
+#                   <git top>/etc/codeTemplates)
+#     -select A,B   only run the given rule codes (prefix match, e.g. W,S001)
+#     -ignore A,B   skip the given rule codes (prefix match)
+#     -list         list all rules and exit
+#     -q            print only the per-rule summary
+#     -help         print this help and exit
+#
+#     Exit status is 1 if any (remaining) violation is reported.
+#
+#     Suppress checks on one line with a trailing comment:  // foamStyle: off
+#
+# Note
+#     Requires Python >= 3.6 (standard library only). Type-checked with
+#     "mypy --strict"; keep annotations in the typing.List/Tuple/Dict form
+#     so that older interpreters can still run the script.
+#
+#------------------------------------------------------------------------------
+
+import difflib
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+import typing
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
+
+# (lineIndex, ruleCode[ detail]) pairs collected by fixes and checks
+Hits = List[Tuple[int, str]]
+# Rule-code filter built from -select/-ignore/-strict
+Enabled = Callable[[str], bool]
+# Header block: (closing-line index, end of banner+licence, [(line, tag)])
+Header = Tuple[int, Optional[int], List[Tuple[int, str]]]
+
+TAB = 4
+MAXCOL = 80
+BANNER_WIDTH = 79      # Title banners centred like Emacs centre-line, col 79
+
+RULES = {
+    # code: (fixable, default-on, description)
+    "W001": (True,  True,  "tab character (expanded to 4-column tab stops)"),
+    "W002": (True,  True,  "trailing whitespace"),
+    "W003": (True,  True,  "CRLF line ending"),
+    "W004": (True,  True,  "file must end with exactly one newline"),
+    "W005": (True,  True,  "more than two consecutive blank lines"),
+    "W006": (True,  True,  ".C: need exactly two blank lines after a "
+                           "top-level definition"),
+    "S001": (True,  True,  "missing space after if/for/while/switch/catch"),
+    "S002": (True,  True,  "no space allowed in 'forAll*('"),
+    "S003": (True,  True,  "stream '<<' must start in column 5 of the "
+                           "statement (Info<<, os  <<)"),
+    "B001": (True,  True,  "class/namespace title banner not centred"),
+    "B003": (True,  True,  "licence header line longer than 80 characters"),
+    "L001": (False, True,  "line longer than 80 characters"),
+    "L001w": (True, True,  "long line split automatically (-wrap)"),
+    "B002": (False, True,  "empty section banner"),
+    "C001": (False, True,  "opening brace must be on its own line"),
+    "C002": (False, True,  "control-statement body must be braced"),
+    "C003": (False, True,  "'else' must be on its own line"),
+    "D001": (False, True,  "use '//-' Doxygen comments, not '///' or '/**'"),
+    "H001": (False, True,  "header guard missing or not '<fileName>_H'"),
+    "H002": (True,  True,  "banner/licence differs from etc/codeTemplates"),
+    "H003": (False, True,  "header sections do not match the file-type "
+                           "template"),
+    "H004": (False, True,  "header section content (Class/Application name, "
+                           "SourceFiles, empty Description)"),
+    "H005": (False, True,  "OpenFOAM Foundation (GPL) header: relicensing "
+                           "is a manual decision"),
+    "H006": (True,  True,  "misspelt header tag"),
+    "H007": (False, True,  "file header missing"),
+    "O001": (False, True,  "operator spacing (heuristic): spaces around "
+                           "+ - = == && ..., none around * /"),
+    "N001": (False, False, ".C: namespace opened in source file "
+                           "(use qualified names)"),
+}
+
+OFF_MARK = "foamStyle: off"
+
+
+# --------------------------------------------------------------------------- #
+# Lexing: mask comments, strings and char literals so that code regexes
+# never match inside them. The mask has the same length/lines as the text.
+# --------------------------------------------------------------------------- #
+
+CMT = "\x01"   # masked comment character
+STR = "\x02"   # masked string/char character
+
+
+def mask(text: str) -> str:
+    out = []
+    i, n = 0, len(text)
+    state = None
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if state is None:
+            if c == "/" and nxt == "/":
+                state = "line"
+                out.append(CMT * 2)
+                i += 2
+                continue
+            if c == "/" and nxt == "*":
+                state = "block"
+                out.append(CMT * 2)
+                i += 2
+                continue
+            if c == '"':
+                state = "str"
+                out.append('"')
+                i += 1
+                continue
+            if c == "'":
+                state = "chr"
+                out.append("'")
+                i += 1
+                continue
+            out.append(c)
+        elif state == "line":
+            if c == "\n":
+                state = None
+                out.append(c)
+            else:
+                out.append(CMT)
+        elif state == "block":
+            if c == "*" and nxt == "/":
+                state = None
+                out.append(CMT * 2)
+                i += 2
+                continue
+            out.append(c if c == "\n" else CMT)
+        else:
+            quote = '"' if state == "str" else "'"
+            if c == "\\" and i + 1 < n:
+                out.append(STR)
+                out.append("\n" if text[i + 1] == "\n" else STR)
+                i += 2
+                continue
+            if c == quote or c == "\n":
+                state = None
+                out.append(c)
+            else:
+                out.append(STR)
+        i += 1
+    return "".join(out)
+
+
+def is_directive(mline: str) -> bool:
+    return mline.lstrip().startswith("#")
+
+
+def code_only(mline: str) -> str:
+    """Code part of a masked line, comments and string contents removed."""
+    return mline.replace(CMT, "").replace(STR, "")
+
+
+# --------------------------------------------------------------------------- #
+# Automatic fixes. Each returns (newLines, {lineIndex: [codes]}).
+# --------------------------------------------------------------------------- #
+
+def fix_whitespace(text: str, hits: Hits, enabled: Enabled) -> List[str]:
+    if "\r" in text and enabled("W003"):
+        for i, l in enumerate(text.split("\n")):
+            if l.endswith("\r"):
+                hits.append((i, "W003"))
+        text = text.replace("\r\n", "\n")
+
+    lines = text.split("\n")
+    # Trailing empty element from the final newline
+    if lines and lines[-1] == "":
+        lines.pop()
+
+    for i, l in enumerate(lines):
+        if "\t" in l and enabled("W001"):
+            hits.append((i, "W001"))
+            l = l.expandtabs(TAB)
+        if l != l.rstrip() and enabled("W002"):
+            hits.append((i, "W002"))
+            l = l.rstrip()
+        lines[i] = l
+
+    if enabled("W004"):
+        n = len(lines)
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+        if n != len(lines) or not text.endswith("\n"):
+            hits.append((max(len(lines) - 1, 0), "W004"))
+
+    if enabled("W005"):
+        out, blank = [], 0
+        for i, l in enumerate(lines):
+            blank = blank + 1 if l == "" else 0
+            if blank > 2:
+                hits.append((i, "W005"))
+                continue
+            out.append(l)
+        lines = out
+    return lines
+
+
+KEYWORD_RE = re.compile(r"\b(if|for|while|switch|catch)\(")
+FORALL_RE = re.compile(r"\b(forAll\w*)\s+\(")
+STREAM_RE = re.compile(r"^(\s*)(Info|Pout|Perr|Serr|Sout|os|is)\s*<<\s*")
+
+
+def fix_tokens(lines: List[str], hits: Hits, enabled: Enabled) -> List[str]:
+    m = mask("\n".join(lines)).split("\n")
+    for i, (l, ml) in enumerate(zip(lines, m)):
+        if is_directive(ml) or OFF_MARK in l:
+            continue
+        # (start, end, replacement) on the line
+        edits: List[Tuple[int, int, str]] = []
+        if enabled("S001"):
+            for mo in KEYWORD_RE.finditer(ml):
+                edits.append((mo.end(1), mo.end(1), " "))
+        if enabled("S002"):
+            for mo in FORALL_RE.finditer(ml):
+                edits.append((mo.end(1), mo.end() - 1, ""))
+        if enabled("S003"):
+            smo = STREAM_RE.match(ml)
+            if smo:
+                name = smo.group(2)
+                want = name + " "*max(0, TAB - len(name)) + "<< "
+                # Keep '<<' immediately followed by end of line as is
+                rest_empty = ml[smo.end():].strip() == ""
+                if rest_empty:
+                    want = want.rstrip()
+                if l[smo.start(2):smo.end()] != want:
+                    edits.append((smo.start(2), smo.end(), want))
+        if not edits:
+            continue
+        for s, e, r in sorted(edits, reverse=True):
+            l = l[:s] + r + l[e:]
+        codes = set()
+        for s, e, r in edits:
+            codes.add("S001" if r == " " and s == e else
+                      "S002" if r == "" else "S003")
+        for c in sorted(codes):
+            hits.append((i, c))
+        lines[i] = l
+    return lines
+
+
+BANNER_RULE = re.compile(r"^/\*-{75}\*\\$")
+BANNER_END = re.compile(r"^\\\*-{75}\*/$")
+
+
+LICENCE_LONG = re.compile(
+    r"^(\s*)along with (\S+)\. If not, see (<http\S+>\.)$"
+)
+
+
+def fix_banners(
+    lines: List[str], hits: Hits, enabled: Enabled
+) -> List[str]:
+    if enabled("B003"):
+        out = []
+        for i, l in enumerate(lines):
+            mo = LICENCE_LONG.match(l)
+            if mo and len(l) > MAXCOL:
+                hits.append((i, "B003"))
+                out += [mo.group(1) + "along with %s. If not, see"
+                        % mo.group(2), mo.group(1) + mo.group(3)]
+            else:
+                out.append(l)
+        lines = out
+    if not enabled("B001"):
+        return lines
+    for i in range(1, len(lines) - 1):
+        if BANNER_RULE.match(lines[i - 1]) and BANNER_END.match(lines[i + 1]):
+            title = lines[i].strip()
+            if not re.search(r"\bDeclaration$", title):
+                continue
+            want = " "*((BANNER_WIDTH - len(title))//2) + title
+            if lines[i] != want:
+                hits.append((i, "B001"))
+                lines[i] = want
+    return lines
+
+
+NAMESPACE_RE = re.compile(r'^\s*(namespace\s+\w+|extern\s+"")\s*(\{|$)')
+
+
+def top_level_closures(lines: List[str]) -> List[int]:
+    """Indices of lines that close a top-level (non-namespace) block."""
+    m = mask("\n".join(lines)).split("\n")
+    stack, pending_ns, result = [], False, []
+    for i, ml in enumerate(m):
+        if is_directive(ml):
+            continue
+        code = code_only(ml)
+        if NAMESPACE_RE.match(code):
+            pending_ns = True
+        closed_top = False
+        for ch in code:
+            if ch == "{":
+                stack.append("ns" if pending_ns else "blk")
+                pending_ns = False
+            elif ch == "}":
+                if stack:
+                    kind = stack.pop()
+                    if kind == "blk" and all(k == "ns" for k in stack):
+                        closed_top = True
+        # Only function-like bodies: '};' (class, initialiser list) excluded
+        if closed_top and code.strip() == "}":
+            result.append(i)
+    return result
+
+
+def fix_function_spacing(
+    lines: List[str], hits: Hits, enabled: Enabled, path: str
+) -> List[str]:
+    if not enabled("W006") or not path.endswith(".C"):
+        return lines
+    closures = set(top_level_closures(lines))
+    out, i = [], 0
+    while i < len(lines):
+        out.append(lines[i])
+        if i in closures:
+            j = i + 1
+            while j < len(lines) and lines[j].strip() == "":
+                j += 1
+            if j < len(lines) and not lines[j].lstrip().startswith("}"):
+                if j - i - 1 != 2:
+                    hits.append((i, "W006"))
+                out.extend(["", ""])
+                i = j
+                continue
+        i += 1
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# File header: banner + licence identical to etc/codeTemplates, sections
+# matching the template for the file kind.
+# --------------------------------------------------------------------------- #
+
+HDR_OPEN = re.compile(r"^/\*-{75}\*\\$")
+HDR_CLOSE = re.compile(r"^\\\*-{75}\*/$")
+TAG_RE = re.compile(r"^([A-Z][A-Za-z]*(?: [a-z]+)?)\s*$")
+
+KNOWN_TAGS = ["License", "Class", "Namespace", "Typedef", "Global",
+              "Application",
+              "InClass", "InNamespace", "Group", "Description", "Usage",
+              "Note", "See also", "SourceFiles", "Contributors"]
+
+# Per file kind: template file, fallback required tags, allowed tags (in
+# order). The required tags are read from the template itself when it is
+# found; the list here is used only without a template.
+HEADER_SPEC = {
+    "class": ("source/_Template.H",
+              ["Class", "Description", "SourceFiles", "Contributors"],
+              ["Class", "Namespace", "Typedef", "Group", "Description",
+               "Usage", "Note", "See also", "SourceFiles", "Contributors"]),
+    "header": ("source/_Template.H",
+               ["Description", "Contributors"],
+               ["Namespace", "InClass", "InNamespace", "Typedef", "Global",
+                "Group",
+                "Description", "Note", "See also", "SourceFiles",
+                "Contributors"]),
+    "source": ("source/_Template.C",
+               ["Contributors"],
+               ["InClass", "InNamespace", "Global", "Description",
+                "Contributors"]),
+    "app": ("app/app.C",
+            ["Application", "Description"],
+            ["Application", "Group", "Description", "Usage", "Note",
+             "See also", "Contributors"]),
+    # Code snippets #included into solvers (UEqn.H, createFields.H, ...):
+    # a header is optional, but if present its banner/licence is checked
+    "snippet": ("source/_Template.C", [], KNOWN_TAGS[1:]),
+}
+
+# Any of these documents the subject of a header in place of 'Class'
+SUBJECT_TAGS = ("Class", "Namespace", "Typedef", "Global")
+
+_TEMPLATE_CACHE: Dict[str, Optional[List[str]]] = {}
+_TEMPLATE_TAGS: Dict[str, List[str]] = {}
+
+
+def template_dir(path: str, override: Optional[str]) -> str:
+    if override:
+        return override
+    d = os.path.dirname(os.path.abspath(path))
+    try:
+        top = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE,
+                             universal_newlines=True).stdout.strip()
+    except OSError:
+        top = ""
+    return os.path.join(top or os.getcwd(), "etc", "codeTemplates")
+
+
+def file_kind(path: str, lines: List[str]) -> str:
+    name = os.path.basename(path)
+    code = code_only(mask("\n".join(lines)))
+    if name.endswith(".C"):
+        return "app" if re.search(r"\bint\s+main\s*\(", code) else "source"
+    if name.endswith("I.H"):
+        return "source"
+    if re.search(r"^\s*(template\s*<[^;{]*>\s*)?(class|struct)\s+\w+[^;]*$",
+                 code, re.M):
+        return "class"
+    if re.search(r"^\s*(namespace\s+\w+|#\s*define\s)", code, re.M) and \
+       re.search(r"^#ifndef\s", code, re.M):
+        return "header"
+    return "snippet"
+
+
+def split_header(lines: List[str]) -> Optional[Header]:
+    """Return (end, fixedEnd, tags) of the leading header comment block.
+    tags is a list of (lineIndex, tag). None if there is no header."""
+    if not lines or not HDR_OPEN.match(lines[0]):
+        return None
+    end = next((i for i, l in enumerate(lines) if HDR_CLOSE.match(l)), None)
+    if end is None:
+        return None
+    tags: List[Tuple[int, str]] = []
+    for i in range(1, end):
+        mo = TAG_RE.match(lines[i])
+        if mo:
+            tags.append((i, mo.group(1)))
+    lic = next((k for k, (i, t) in enumerate(tags) if t == "License"), None)
+    if lic is None:
+        return end, None, tags
+    after = [i for i, t in tags[lic + 1:]]
+    fixed_end = after[0] if after else end
+    while fixed_end > 0 and lines[fixed_end - 1].strip() == "":
+        fixed_end -= 1
+    return end, fixed_end, tags
+
+
+def resplit_header(lines: List[str]) -> Header:
+    """Re-parse a header after editing lines inside it. The edits never
+    touch the opening/closing banner lines, so the header still exists."""
+    h = split_header(lines)
+    assert h is not None, "header lost while editing it"
+    return h
+
+
+COPYRIGHT_RE = re.compile(r"Copyright \(C\) (\d{4}(?:-\d{4})?)\b")
+
+
+def is_foundation(text: str) -> bool:
+    return "OpenFOAM Foundation" in text \
+        or "This file is part of OpenFOAM" in text
+
+
+def load_template(tdir: str, rel: str) -> Optional[List[str]]:
+    key = os.path.join(tdir, rel)
+    if key not in _TEMPLATE_CACHE:
+        try:
+            with open(key, encoding="utf-8") as f:
+                t = [l.expandtabs(TAB).rstrip() for l in f.read().split("\n")]
+            h = split_header(t)
+            _TEMPLATE_CACHE[key] = t[:h[1]] if h and h[1] else None
+            _TEMPLATE_TAGS[key] = [tag for _, tag in h[2]
+                                   if tag != "License"] if h else []
+        except OSError:
+            _TEMPLATE_CACHE[key] = None
+            print("foamStyle: template %s not found, H002 skipped" % key,
+                  file=sys.stderr)
+    return _TEMPLATE_CACHE[key]
+
+
+def header_rules(
+    lines: List[str], path: str, fixed_hits: Hits, check_hits: Hits,
+    enabled: Enabled, tdir: str
+) -> List[str]:
+    if "/etc/codeTemplates/" in "/" + os.path.abspath(path):
+        return lines
+    kind = file_kind(path, lines)
+    tmpl_rel, required, allowed = HEADER_SPEC[kind]
+    h = split_header(lines)
+
+    if h is None:
+        if kind != "snippet" and enabled("H007"):
+            check_hits.append((0, "H007"))
+        return lines
+    end, fixed_end, tags = h
+    block = "\n".join(lines[:end])
+
+    # Misspelt tags (comment-only change)
+    if enabled("H006"):
+        for i, t in tags:
+            if t not in KNOWN_TAGS:
+                close = difflib.get_close_matches(t, KNOWN_TAGS, 1, 0.85)
+                if close:
+                    fixed_hits.append((i, "H006"))
+                    lines[i] = close[0]
+        end, fixed_end, tags = resplit_header(lines)
+
+    # Banner + licence. A Foundation header is only "foreign" when the
+    # project's own template is not the Foundation one (i.e. not OpenFOAM).
+    tmpl = load_template(tdir, tmpl_rel)
+    if tmpl is not None:
+        required = _TEMPLATE_TAGS[os.path.join(tdir, tmpl_rel)]
+        allowed = allowed + [t for t in required if t not in allowed]
+    foreign = is_foundation(block) and not (
+        tmpl is not None and is_foundation("\n".join(tmpl)))
+    if foreign:
+        if enabled("H005"):
+            check_hits.append((0, "H005"))
+    elif enabled("H002") and tmpl is not None:
+        if fixed_end is None:
+            check_hits.append((0, "H002"))       # no License section
+        else:
+            # The template's YEAR placeholder takes the file's own years
+            years = next((mo.group(1) for mo in (
+                COPYRIGHT_RE.search(l) for l in lines[:fixed_end]) if mo),
+                None)
+            want = [t.replace("YEAR", years) if years else t for t in tmpl]
+            if lines[:fixed_end] != want:
+                if any("YEAR" in t for t in want):
+                    check_hits.append((0, "H002 banner/licence differs from "
+                                          "the template; no copyright year "
+                                          "found to fill in YEAR"))
+                else:
+                    fixed_hits.append((0, "H002"))
+                    lines[:fixed_end] = want
+                    end, fixed_end, tags = resplit_header(lines)
+
+    # Section structure
+    names = [t for _, t in tags if t != "License"]
+    base = os.path.basename(path).rsplit(".", 1)[0]
+    if enabled("H003") and not foreign:
+        problems = []
+        subjects = [t for t in SUBJECT_TAGS if t in names]
+        has_source = any(
+            n.endswith(".C") and n.startswith(base)
+            for n in os.listdir(os.path.dirname(path) or "."))
+        for t in required:
+            if t == "Class" and subjects:
+                continue        # Namespace/Typedef/Global headers
+            if t == "SourceFiles" and not has_source:
+                continue        # nothing to list
+            if t not in names:
+                problems.append("missing '%s'" % t)
+        for t in names:
+            if t not in allowed:
+                problems.append("'%s' not allowed in a %s file" % (t, kind))
+        order = [allowed.index(t) for t in names if t in allowed]
+        if order != sorted(order):
+            problems.append("order should be: " + ", ".join(
+                t for t in allowed if t in names))
+        if len(set(names)) != len(names):
+            problems.append("duplicate section")
+        if problems:
+            check_hits.append((tags[0][0] if tags else 0,
+                               "H003 " + "; ".join(problems)))
+
+    # Section contents
+    if enabled("H004"):
+        base = os.path.basename(path).rsplit(".", 1)[0]
+        tag_lines = [i for i, _ in tags] + [end]
+        for k, (i, t) in enumerate(tags):
+            body = [l.strip() for l in lines[i + 1:tag_lines[k + 1]]
+                    if l.strip()]
+            msg = None
+            if t == "Description" and not body:
+                msg = "empty Description (repeat the qualified class name)"
+            elif t == "Class" and (not body or body[0].split("::")[-1].lower()
+                                   not in base.lower()):
+                msg = "Class should name '%s'" % base
+            elif t == "Class" and body and "::" not in body[0]:
+                msg = "Class name should be namespace-qualified"
+            elif t == "Application" and (not body or body[0] != base):
+                msg = "Application should name '%s'" % base
+            elif t == "SourceFiles" and not body:
+                msg = "empty SourceFiles"
+            elif t == "SourceFiles":
+                d = os.path.dirname(path)
+                # Listed files may live in subdirectories (polyMeshCheck/)
+                found = set()
+                for _, _, names_ in os.walk(d or "."):
+                    found.update(names_)
+                missing = [f for f in body
+                           if os.path.basename(f) not in found]
+                if missing:
+                    msg = "SourceFiles not found: " + ", ".join(missing)
+            if msg:
+                check_hits.append((i, "H004 " + msg))
+    return lines
+
+
+# --------------------------------------------------------------------------- #
+# Optional line wrapping (-wrap). Only complete one-line statements without
+# comments are touched, and only newlines/indentation are inserted between
+# tokens, so the token stream is unchanged.
+# --------------------------------------------------------------------------- #
+
+def top_level(ml: str) -> Iterator[Tuple[int, str, int]]:
+    """Yield (index, char, depth) over code chars of a masked line."""
+    depth = 0
+    for k, ch in enumerate(ml):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        yield k, ch, depth
+
+
+def wrap_assign(l: str, ml: str, ind: int) -> Optional[List[str]]:
+    for k, ch, d in top_level(ml):
+        if d == 0 and ch == "=" and ml[k - 1] not in "=!<>+-*/&|^%" \
+           and ml[k + 1:k + 2] != "=":
+            if ml[:k].rstrip().endswith("operator") or \
+               ml[k + 1:].strip() in ("delete;", "default;"):
+                return None
+            head = l[:k + 1].rstrip()
+            tail = " "*(ind + TAB) + l[k + 1:].strip()
+            return [head, tail]
+    return None
+
+
+def wrap_stream(l: str, ml: str, ind: int) -> Optional[List[str]]:
+    cuts = [k for k, ch, d in top_level(ml)
+            if d == 0 and ml[k:k + 2] == "<<" and ml[k - 1:k] != "<"
+            and ml[k + 2:k + 3] != "<"]
+    if len(cuts) < 2:
+        return None
+    first, items = cuts[0], []
+    bounds = cuts[1:] + [len(l)]
+    for a, b in zip(cuts[1:], bounds[1:]):
+        items.append(l[a:b].strip())
+    out = [l[:cuts[1]].rstrip()]
+    cont = " "*(ind + TAB)
+    for it in items:
+        if len(out) > 1 and len(out[-1]) + 1 + len(it) <= MAXCOL:
+            out[-1] += " " + it
+        else:
+            out.append(cont + it)
+    return out
+
+
+def wrap_args(l: str, ml: str, ind: int) -> Optional[List[str]]:
+    # Last top-level '(' ... ')' group on the line
+    opens, close, start = [], None, None
+    for k, ch, d in top_level(ml):
+        if ch == "(" and d == 1:
+            start = k
+        elif ch == ")" and d == 0 and start is not None:
+            opens.append((start, k))
+    if not opens:
+        return None
+    a, b = opens[-1]
+    prefix, args, suffix = l[:a].rstrip(), ml[a + 1:b], l[b + 1:].strip()
+    if not prefix.strip() or suffix not in ("", ";", ",", "const;", "const",
+                                            ");", "),", ") const;"):
+        return None
+    parts, depth, last = [], 0, 0
+    for k, ch in enumerate(args):
+        depth += ch in "([{"
+        depth -= ch in ")]}"
+        if ch == "," and depth == 0:
+            parts.append(l[a + 1 + last:a + 1 + k].strip())
+            last = k + 1
+    parts.append(l[a + 1 + last:b].strip())
+    if not parts[-1]:
+        return None
+    pad = " "*ind
+    out = [prefix, pad + "("]
+    out += [pad + " "*TAB + x + "," for x in parts[:-1]]
+    out += [pad + " "*TAB + parts[-1], pad + ")" + ("" if suffix in (
+        "", ";", ",", ");", "),") else " ") + suffix]
+    return out
+
+
+def wrap_definition(l: str, ml: str, ind: int) -> Optional[List[str]]:
+    """Function definition head at column 0: split after the return type,
+    then (if still needed) after the last fitting '::'."""
+    if ind != 0:
+        return None
+    paren = ml.find("(")
+    head = ml if paren < 0 else ml[:paren]
+    spaces = [k for k, ch, d in top_level(head) if ch == " " and d == 0]
+    # Ignore spaces inside template brackets
+    spaces = [k for k in spaces if head[:k].count("<") == head[:k].count(">")]
+    out = [l]
+    if spaces and not head[:spaces[-1]].strip().endswith(("operator",)):
+        k = spaces[-1]
+        out = [l[:k].rstrip(), l[k + 1:].lstrip()]
+    name = out[-1]
+    if len(name) > MAXCOL:
+        mn = mask(name)
+        end = mn.find("(")
+        cuts = [k + 2 for k in range(len(mn) if end < 0 else end)
+                if mn[k:k + 2] == "::" and k + 2 <= MAXCOL]
+        if cuts:
+            out[-1:] = [name[:cuts[-1]], name[cuts[-1]:]]
+    return out if len(out) > 1 else None
+
+
+COMMENT_RE = re.compile(r"^(\s*)(//-|//~|//)(\s*)(.*)$")
+
+
+def wrap_comment(l: str) -> Optional[List[str]]:
+    """Reflow a full-line // comment. '//-' continues as '//  '."""
+    mo = COMMENT_RE.match(l)
+    if not mo or not mo.group(4) or "*" * 5 in l or "* * *" in l \
+       or mo.group(2) == "//~" or mo.group(4).rstrip().endswith((";", "{",
+                                                                  "}")):
+        return None
+    ind, mark, gap, text = mo.groups()
+    gap = gap or " "
+    first = ind + mark + gap
+    cont = ind + ("//  " if mark == "//-" else mark + gap)
+    words, out, cur = text.split(), [], first
+    for w in words:
+        if cur.strip() not in ("//-", "//", "//~") and \
+           len(cur) + 1 + len(w) > MAXCOL and cur not in (first, cont):
+            out.append(cur.rstrip())
+            cur = cont + w
+        else:
+            cur = cur + (w if cur in (first, cont) else " " + w)
+    out.append(cur.rstrip())
+    return out if len(out) > 1 else None
+
+
+def fix_wrap(lines: List[str], hits: Hits, enabled: Enabled) -> List[str]:
+    if not enabled("L001"):
+        return lines
+    m = mask("\n".join(lines)).split("\n")
+    out, in_macro = [], False
+    for i, (l, ml) in enumerate(zip(lines, m)):
+        macro_line = in_macro or is_directive(ml)
+        in_macro = macro_line and l.rstrip().endswith("\\")
+        if len(l) > MAXCOL and not macro_line and OFF_MARK not in l \
+           and code_only(ml).strip() == "" and l.lstrip().startswith("//"):
+            new = wrap_comment(l)
+            if new and all(len(x) <= MAXCOL for x in new):
+                hits.append((i, "L001"))
+                out.extend(new)
+                continue
+        if (len(l) <= MAXCOL or macro_line or OFF_MARK in l or CMT in ml):
+            out.append(l)
+            continue
+        ind = len(l) - len(l.lstrip())
+        new = None
+        if not code_only(ml).rstrip().endswith((";", ",")):
+            new = wrap_definition(l, ml, ind)
+            if new and all(len(x) <= MAXCOL for x in new):
+                hits.append((i, "L001"))
+                out.extend(new)
+            else:
+                out.append(l)
+            continue
+        for f in (wrap_assign, wrap_stream, wrap_args):
+            cand = f(l, ml, ind)
+            if cand and all(len(x) <= MAXCOL for x in cand):
+                new = cand
+                break
+            if f is wrap_assign and cand:
+                # Assignment whose RHS is still too long: try the RHS too
+                rhs = cand[1]
+                mr = mask(rhs)
+                for g in (wrap_stream, wrap_args):
+                    sub = g(rhs, mr, ind + TAB)
+                    if sub and all(len(x) <= MAXCOL for x in sub):
+                        new = [cand[0]] + sub
+                        break
+                if new:
+                    break
+        if new:
+            hits.append((i, "L001"))
+            out.extend(new)
+        else:
+            out.append(l)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Checks (report only)
+# --------------------------------------------------------------------------- #
+
+CTRL_RE = re.compile(r"^\s*(?:\}\s*)?(else\s+if|if|for|while|switch|forAll\w*)"
+                     r"\s*\(")
+ELSE_RE = re.compile(r"^\s*else\s*(\{)?\s*$")
+SECTION_RE = re.compile(r"^// (\* )+[A-Za-z].*(\* )+//$|"
+                        r"^\s*// (\* )+[A-Za-z].*\*\s*//$")
+END_RE = re.compile(r"^// \*{20,} //$")
+OPEN_BRACE_RE = re.compile(r"^\s*(class|struct|namespace|union|enum)\b[^;]*\{"
+                           r"|\)\s*(const)?\s*(override)?\s*\{\s*$")
+OPS_TIGHT = re.compile(r"[\w)\]](==|!=|<=|>=|&&|\|\||\+=|-=|\*=|/=)[\w(]")
+OPS_ASSIGN = re.compile(r"(?<!operator)(?<![=!<>+\-*/&|^%])[\w)\]]=(?![=])"
+                        r"[\w(\-]")
+OPS_PLUS = re.compile(r"[\w)\]]\+(?![+=])[\w(]|[\w)\]] \+(?![+=])[\w(]"
+                      r"|[\w)\]]\+(?![+=]) [\w(]"
+                      r"|[A-Za-z_)\]]-(?![->=])[\w(]"
+                      r"|[\w)\]][&^](?![&=])[\w(]")
+# '* const' and 'char * ' are pointer declarations, not multiplications
+OPS_MULDIV = re.compile(r"[\w)\]] (?:/|\*(?! const\b)) [\w(]")
+
+
+def balanced_end(
+    mlines: List[str], start: int
+) -> Tuple[Optional[int], Optional[int]]:
+    """Follow a '(' starting on mlines[start]; return (lineIdx, colAfter)."""
+    depth, seen = 0, False
+    for i in range(start, min(start + 50, len(mlines))):
+        code = mlines[i]
+        for j, ch in enumerate(code):
+            if ch == "(":
+                depth += 1
+                seen = True
+            elif ch == ")":
+                depth -= 1
+                if seen and depth == 0:
+                    return i, j + 1
+    return None, None
+
+
+def next_code(mlines: List[str], i: int) -> Tuple[Optional[int], str]:
+    for j in range(i + 1, len(mlines)):
+        c = code_only(mlines[j]).strip()
+        if c and not is_directive(mlines[j]):
+            return j, c
+    return None, ""
+
+
+def run_checks(
+    lines: List[str], path: str, hits: Hits, enabled: Enabled
+) -> None:
+    m = mask("\n".join(lines)).split("\n")
+    is_C = path.endswith(".C")
+    is_H = path.endswith(".H")
+
+    for i, (l, ml) in enumerate(zip(lines, m)):
+        if OFF_MARK in l:
+            continue
+        directive = is_directive(ml)
+        code = code_only(ml)
+
+        if enabled("L001") and len(l) > MAXCOL and not directive:
+            hits.append((i, "L001"))
+
+        if enabled("D001") and re.match(r"^\s*(///(?!/)|/\*\*(?![*/]))", l):
+            hits.append((i, "D001"))
+
+        if directive:
+            continue
+
+        if enabled("C003") and re.search(r"\}\s*else\b|\belse\s*\{", code):
+            hits.append((i, "C003"))
+
+        if enabled("C001") and OPEN_BRACE_RE.search(code) \
+           and not re.search(r"\{\s*\}", code):
+            hits.append((i, "C001"))
+
+        if enabled("N001") and is_C and re.match(r"^\s*(namespace\s+\w+"
+                                                 r"|using\s+namespace)", code):
+            hits.append((i, "N001"))
+
+        if enabled("O001") and not re.search(r"\b(template|#include)\b|<<"
+                                             r"|>>|operator", code):
+            body = re.sub(r'"[^"]*"', '""', code)
+            body = re.sub(r"\d\.?\d*[eE][+-]\d", "0", body)
+            # '=' inside parentheses: default arguments, which the guide
+            # itself writes without spaces (bool mandatory=false)
+            outer = body
+            while re.search(r"\([^()]*\)", outer):
+                outer = re.sub(r"\([^()]*\)", "_", outer)
+            if (OPS_TIGHT.search(body) or OPS_ASSIGN.search(outer)
+               or OPS_PLUS.search(body) or OPS_MULDIV.search(body)):
+                hits.append((i, "O001"))
+
+        if enabled("C002") or enabled("C001"):
+            mo = CTRL_RE.match(code)
+            if mo:
+                end_i, col = balanced_end(m, i)
+                if end_i is None:
+                    continue
+                # Trailing '\' of a multi-line macro is not a statement
+                rest = code_only(m[end_i][col:]).strip().rstrip("\\")
+                rest = rest.strip()
+                if rest.startswith("{"):
+                    if enabled("C001"):
+                        hits.append((end_i, "C001"))
+                elif rest in ("", ):
+                    j, nc = next_code(m, end_i)
+                    if (enabled("C002") and j is not None
+                       and not nc.startswith("{")
+                       and nc not in ("break;", "continue;")
+                       and mo.group(1) != "switch"):
+                        hits.append((i, "C002"))
+                elif rest not in (";", "break;", "continue;") \
+                        and enabled("C002") and mo.group(1) != "while":
+                    hits.append((i, "C002"))
+            elif ELSE_RE.match(code) and enabled("C002"):
+                em = ELSE_RE.match(code)
+                if em and not em.group(1):
+                    j, nc = next_code(m, i)
+                    if j is not None and not nc.startswith("{") \
+                       and not nc.startswith("if"):
+                        hits.append((i, "C002"))
+
+    if enabled("B002"):
+        titled = [i for i, l in enumerate(lines) if SECTION_RE.match(l)]
+        for i in titled:
+            j = i + 1
+            while j < len(lines) and lines[j].strip() == "":
+                j += 1
+            if j >= len(lines) or SECTION_RE.match(lines[j]) \
+               or END_RE.match(lines[j]) \
+               or re.match(r"^// (\* )+\*?\s*//$", lines[j].strip()):
+                hits.append((i, "B002"))
+
+    if enabled("H001") and is_H and not path.endswith("I.H"):
+        guard = os.path.basename(path).replace(".", "_")
+        ifn = [l for l in lines if l.startswith("#ifndef ")]
+        has_code = any(re.match(r"^\s*(class|namespace|template|struct)\b",
+                                code_only(x)) for x in m)
+        if has_code and not any(l.split()[1].endswith(guard) for l in ifn
+                                if len(l.split()) > 1):
+            hits.append((0, "H001"))
+
+
+# --------------------------------------------------------------------------- #
+# Driver
+# --------------------------------------------------------------------------- #
+
+def process(
+    path: str, enabled: Enabled, fix: bool, diff: bool, quiet: bool,
+    summary: "typing.Counter[str]", wrap: bool = False,
+    tdir: Optional[str] = None
+) -> bool:
+    with open(path, encoding="utf-8", newline="") as f:
+        orig = f.read()
+
+    fixed_hits: Hits = []
+    lines = fix_whitespace(orig, fixed_hits, enabled)
+    lines = fix_tokens(lines, fixed_hits, enabled)
+    lines = fix_banners(lines, fixed_hits, enabled)
+    header_checks: Hits = []
+    lines = header_rules(lines, path, fixed_hits, header_checks, enabled,
+                         template_dir(path, tdir))
+    lines = fix_function_spacing(lines, fixed_hits, enabled, path)
+    if wrap:
+        wrapped: Hits = []
+        lines = fix_wrap(lines, wrapped, enabled)
+        fixed_hits += [(i, "L001w") for i, _ in wrapped]
+    new = "\n".join(lines) + "\n" if lines else ""
+
+    check_hits: Hits = []
+    run_checks(lines if fix else orig.replace("\r\n", "\n").split("\n"),
+               path, check_hits, enabled)
+    check_hits += header_checks
+
+    if diff and new != orig:
+        sys.stdout.writelines(difflib.unified_diff(
+            orig.splitlines(True), new.splitlines(True),
+            "a/" + path, "b/" + path))
+    if fix and new != orig:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(new)
+
+    # Fixable rules: per-file counts (line numbers shift while fixing)
+    if not fix and fixed_hits:
+        counts = Counter(c for _, c in set(fixed_hits))
+        for c in counts:
+            summary[c] += counts[c]
+        if not quiet and not diff:
+            print("%s: fixable %s" % (path, ", ".join(
+                "%s x%d" % (c, counts[c]) for c in sorted(counts))))
+    # Manual rules: exact line numbers in the file as it is (or as fixed)
+    shown = lines if fix else orig.replace("\r\n", "\n").split("\n")
+    for i, hit in sorted(set(check_hits)):
+        code, _, detail = hit.partition(" ")
+        summary[code] += 1
+        if not quiet and not diff:
+            print("%s:%d: %s %s" % (path, i + 1, code,
+                                    detail or RULES[code][2]))
+            if code in ("L001", "C001", "C002", "C003", "O001", "N001") \
+               and i < len(shown):
+                print("    " + shown[i].strip()[:100])
+    if fix:
+        for _, code in set(fixed_hits):
+            summary["fixed " + code] += 1
+    return bool(check_hits) or (not fix and bool(fixed_hits))
+
+
+# Skipped unless given explicitly on the command line
+EXCLUDE = ("/etc/codeTemplates/",)
+
+
+def collect(paths: List[str]) -> List[str]:
+    exts = (".C", ".H")
+    explicit = bool(paths)
+    if not paths:
+        out = subprocess.run(["git", "ls-files", "*.C", "*.H"],
+                             stdout=subprocess.PIPE,
+                             universal_newlines=True, check=True)
+        paths = out.stdout.split()
+    files = []
+    for p in paths:
+        if os.path.isdir(p):
+            for root, dirs, names in os.walk(p):
+                dirs[:] = [d for d in dirs
+                           if d not in ("lnInclude", "Make", ".git")]
+                files += [os.path.join(root, n) for n in sorted(names)
+                          if n.endswith(exts)]
+        elif p.endswith(exts):
+            files.append(p)
+    return [f for f in files
+            if not os.path.islink(f) and "/lnInclude/" not in "/" + f
+            and (explicit or not any(x in "/" + f for x in EXCLUDE))]
+
+
+HELP_TAG_RE = re.compile(r"^[A-Z][A-Za-z]*( [a-z]+)?$")
+
+
+def print_help() -> None:
+    """Print the documentation sections of this script's leading comment
+    block: everything before the first section tag (banner, ASCII art) and
+    the License section are skipped, as are separator lines and the '#'
+    comment markers."""
+    printing = False
+    out: List[str] = []
+    with open(os.path.realpath(__file__), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#!"):
+                continue
+            if not line.startswith("#"):
+                break
+            text = line[1:].rstrip()
+            text = text[1:] if text.startswith(" ") else text
+            if text and set(text) == {"-"}:
+                continue
+            if HELP_TAG_RE.match(text):
+                printing = text != "License"
+            if printing:
+                out.append(text)
+    while out and not out[-1]:
+        out.pop()
+    print("\n".join(out))
+
+def parse_codes(arg: str) -> List[str]:
+    return [c.strip() for c in arg.split(",") if c.strip()]
+
+
+def main(argv: List[str]) -> int:
+    fix = diff = strict = quiet = wrap = False
+    select, ignore, paths, tdir = None, [], [], None
+    it = iter(argv)
+    for a in it:
+        if a == "-fix":
+            fix = True
+        elif a == "-diff":
+            diff = True
+        elif a == "-wrap":
+            wrap = True
+        elif a == "-strict":
+            strict = True
+        elif a == "-q":
+            quiet = True
+        elif a == "-templates":
+            tdir = next(it)
+        elif a == "-select":
+            select = parse_codes(next(it))
+        elif a == "-ignore":
+            ignore = parse_codes(next(it))
+        elif a == "-list":
+            for c, (fx, on, d) in RULES.items():
+                print("%s  %-7s %-3s %s" % (c, "fixable" if fx else "manual",
+                                            "on" if on else "off", d))
+            return 0
+        elif a in ("-h", "-help", "--help"):
+            print_help()
+            return 0
+        else:
+            paths.append(a)
+
+    def enabled(code: str) -> bool:
+        if any(code.startswith(x) for x in ignore):
+            return False
+        if select is not None:
+            return any(code.startswith(x) for x in select)
+        return RULES[code][1] or strict
+
+    summary: "typing.Counter[str]" = Counter()
+    bad = False
+    for f in collect(paths):
+        bad |= process(f, enabled, fix and not diff, diff, quiet, summary,
+                       wrap, tdir)
+
+    if summary and not diff:
+        print("\nSummary:", file=sys.stderr)
+        for k in sorted(summary):
+            code = k.split()[-1]
+            print("    %-12s %5d  %s" % (k, summary[k], RULES[code][2]),
+                  file=sys.stderr)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+
+#------------------------------------------------------------------------------

@@ -9,24 +9,22 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -36,6 +34,82 @@ Contributors
 
 using namespace Foam;
 
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+void ibMesh::initializeLambda
+(
+    bool genLambda,
+    word geomModel
+)
+{
+    if (max(body_).value() < SMALL && genLambda)
+    {
+        Info<< "No initial lambda field found. Generating based on body: "
+             << stlName_ << endl;
+        if (geomModel == "convex")
+        {
+            convexBody model
+            (
+                mesh_,
+                thrSurf_,
+                intSpan_,
+                sdBasedLambda_,
+                bodySurfMesh_,
+                triSurfSearch_
+            );
+            model.generateLambda(body_);
+
+            Info<< "Lambda field successfully generated" << endl;
+        }
+        else if (geomModel == "nonConvex")
+        {
+            nonConvexBody model
+            (
+                mesh_,
+                thrSurf_,
+                intSpan_,
+                sdBasedLambda_,
+                bodySurfMesh_,
+                triSurfSearch_
+            );
+            model.generateLambda(body_);
+
+            Info<< "Lambda field successfully generated" << endl;
+        }
+        else
+        {
+            FatalError
+                << "geomModel " << geomModel
+                <<" not implemented" << exit(FatalError);
+        }
+    }
+    else
+    {
+        Info<< "Initial lambda field provided" << endl;
+    }
+
+    // Update lambda values at the boundary
+    Info<< "Correcting lambda boundary" << nl << endl;
+    forAll(mesh_.boundaryMesh(), patchI)
+    {
+        const polyPatch& patch = mesh_.boundaryMesh()[patchI];
+
+        if
+        (
+            !isA<emptyPolyPatch>(patch)
+         && !isA<processorPolyPatch>(patch)
+        )
+        {
+            forAll(patch, faceI)
+            {
+                label owner = mesh_.faceOwner()[patch.start() + faceI];
+                body_.boundaryFieldRef()[patchI][faceI] = body_[owner];
+            }
+        }
+    }
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 ibMesh::ibMesh
@@ -44,64 +118,64 @@ ibMesh::ibMesh
     volScalarField& body
 )
 :
-	mesh_(mesh),
-	body_(body),
-	yCorrected_(false),
-	HFDIBDEMDict_
-	(
-		IOobject
-		(
-			"HFDIBDEMDict",
-			"constant",
-			mesh_,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		)
-	)
+    mesh_(mesh),
+    body_(body),
+    yCorrected_(false),
+    HFDIBDEMDict_
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    )
 {
-	// read HFDIBDEM dictionary
+    // Read HFDIBDEM dictionary
     stlName_ = HFDIBDEMDict_.lookupOrDefault<word>("stlName", "");
     cellSizeType_ =
-		HFDIBDEMDict_.lookupOrDefault<word>("cellSizeType", "volumeRoot");
+        HFDIBDEMDict_.lookupOrDefault<word>("cellSizeType", "volumeRoot");
     valueL_ = HFDIBDEMDict_.lookupOrDefault<scalar>("sizeValue", 0.0);
     cutCellType_ =
-		HFDIBDEMDict_.lookupOrDefault<word>("cutCellType", "cutCell");
-	thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
-	intSpan_ = readScalar(HFDIBDEMDict_.lookup("interfaceSpan"));
-	sdBasedLambda_ =
-		HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", false);
+        HFDIBDEMDict_.lookupOrDefault<word>("cutCellType", "cutCell");
+    thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
+    intSpan_ = readScalar(HFDIBDEMDict_.lookup("interfaceSpan"));
+    sdBasedLambda_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", false);
 
-	word geomModel =
-		HFDIBDEMDict_.lookupOrDefault<word>("geomModel", "convex");
-	bool genLambda =
-		HFDIBDEMDict_.lookupOrDefault<bool>("generateLambda", false);
+    word geomModel =
+        HFDIBDEMDict_.lookupOrDefault<word>("geomModel", "convex");
+    bool genLambda =
+        HFDIBDEMDict_.lookupOrDefault<bool>("generateLambda", false);
 
-	if (!stlName_.empty())
-	{
-		// read stl
-		bodySurfMesh_.reset
-		(
-			new triSurfaceMesh
-			(
-				IOobject
-				(
-					stlName_ + ".stl",
-					mesh_.time().constant(),
-					"triSurface",
-					mesh_,
-					IOobject::MUST_READ,
-					IOobject::NO_WRITE
-				)
-			)
-		);
+    if (!stlName_.empty())
+    {
+        // Read stl
+        bodySurfMesh_.reset
+        (
+            new triSurfaceMesh
+            (
+                IOobject
+                (
+                    stlName_ + ".stl",
+                    mesh_.time().constant(),
+                    "triSurface",
+                    mesh_,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE
+                )
+            )
+        );
 
-		// tri surface search
-		triSurf_.reset(new triSurface(bodySurfMesh_()));
-		triSurfSearch_.reset(new triSurfaceSearch(triSurf_()));
+        // triSurface search
+        triSurf_.reset(new triSurface(bodySurfMesh_()));
+        triSurfSearch_.reset(new triSurfaceSearch(triSurf_()));
 
-		// Call to generate lambda
-		initializeLambda(genLambda, geomModel);
-	}
+        // Call to generate lambda
+        initializeLambda(genLambda, geomModel);
+    }
 }
 
 
@@ -109,82 +183,6 @@ ibMesh::ibMesh
 
 ibMesh::~ibMesh()
 {}
-
-
-// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
-
-void ibMesh::initializeLambda
-(
-	bool genLambda,
-	word geomModel
-)
-{
-	if (max(body_).value() < SMALL && genLambda)
-	{
-		Info<< "No initial lambda field found. Generating based on body: "
-			 << stlName_ << endl;
-		if (geomModel == "convex")
-		{
-			convexBody model
-			(
-				mesh_,
-				thrSurf_,
-				intSpan_,
-				sdBasedLambda_,
-				bodySurfMesh_,
-				triSurfSearch_
-			);
-			model.generateLambda(body_);
-
-			Info<< "Lambda field successfully generated" << endl;
-		}
-		else if (geomModel == "nonConvex")
-		{
-			nonConvexBody model
-			(
-				mesh_,
-				thrSurf_,
-				intSpan_,
-				sdBasedLambda_,
-				bodySurfMesh_,
-				triSurfSearch_
-			);
-			model.generateLambda(body_);
-
-			Info<< "Lambda field successfully generated" << endl;
-		}
-		else
-		{
-			FatalError
-				<< "geomModel " << geomModel
-				<<" not implemented" << exit(FatalError);
-		}
-	}
-	else
-	{
-		Info << "Initial lambda field provided" << endl;
-	}
-
-	// Update lambda values at the boundary
-	Info<< "Correcting lambda boundary" << nl << endl;
-	forAll(mesh_.boundaryMesh(), patchI)
-	{
-		const polyPatch& patch = mesh_.boundaryMesh()[patchI];
-
-		if
-		(
-			!isA<emptyPolyPatch>(patch)
-		 && !isA<processorPolyPatch>(patch)
-		)
-		{
-			forAll(patch, faceI)
-			{
-				label owner = mesh_.faceOwner()[patch.start() + faceI];
-				body_.boundaryFieldRef()[patchI][faceI] = body_[owner];
-			}
-		}
-	}
-}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -208,6 +206,7 @@ bool ibMesh::pointInCell
     }
     return true;
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -265,6 +264,7 @@ bool ibMesh::isWallCell
     return isWallCell;
 }
 
+
 //---------------------------------------------------------------------------//
 
 bool ibMesh::isOnPatch
@@ -299,6 +299,7 @@ bool ibMesh::isOnPatch
 
     return isOnPatch;
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -338,6 +339,7 @@ label ibMesh::getFaceInDir
 
     return faceToReturn;
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -382,6 +384,7 @@ label ibMesh::getEdgeInDir
     return edgeToReturn;
 }
 
+
 //---------------------------------------------------------------------------//
 
 label ibMesh::getVertInDir
@@ -416,6 +419,7 @@ label ibMesh::getVertInDir
     return vertexToReturn;
 }
 
+
 //---------------------------------------------------------------------------//
 
 vector ibMesh::getClosestPoint
@@ -429,8 +433,9 @@ vector ibMesh::getClosestPoint
 
     vector dirToC = mesh_.C()[cPoint.iCell_] - ibPoint;
 
-    return ibPoint + dir*(dirToC&dir);
+    return ibPoint + dir*(dirToC & dir);
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -449,18 +454,18 @@ scalar ibMesh::createCutCellAndSurface
         const cell& bCellSurf(mesh_.cells()[cellI]);
         ibCutCell cCellSurf(mesh_, normal, surfPoint, bCellSurf);
         scalar yOrtho = cCellSurf.yOrtho();
-		// Note (LK): creates the cut cell itself, should be as constructor
+        // Note (LK): creates the cut cell itself, should be as constructor
 
-        // if the cell is uncut skip
+        // If the cell is uncut skip
         if (cCellSurf.faces().size() == 0)
         {
-            Info << "Warning: Uncut surface cell" << endl;
+            Info<< "Warning: Uncut surface cell" << endl;
             return 0.0;
         }
 
-        // get area of cut face
-        sArea = mag(cCellSurf.Sf()[cCellSurf.Sf().size()-1]);
-		// Note (LK): should be always the last one
+        // Get area of cut face
+        sArea = mag(cCellSurf.Sf()[cCellSurf.Sf().size() - 1]);
+        // Note (LK): should be always the last one
     }
 
     // Note (LK): new cut cell, cutting edges by stl
@@ -586,8 +591,8 @@ scalar ibMesh::createCutCellAndSurface
             forAll(uniquePoints, pI)
             {
                 point p0 = uniquePoints[pI % 4];
-                point p1 = uniquePoints[(pI+1) % 4];
-                point p2 = uniquePoints[(pI+2) % 4];
+                point p1 = uniquePoints[(pI + 1) % 4];
+                point p2 = uniquePoints[(pI + 2) % 4];
                 sArea += calculateTriangleArea(p0, p1, p2);
             }
 
@@ -596,19 +601,20 @@ scalar ibMesh::createCutCellAndSurface
 
         else
         {
-            Info << "Warning: cell cut with " << uniquePoints.size()
-				 << " points near " << mesh_.C()[cellI] << endl;
+            Info<< "Warning: cell cut with " << uniquePoints.size()
+                 << " points near " << mesh_.C()[cellI] << endl;
         }
     }
 
     else
     {
         FatalError << "Surface area calculation type " << cutCellType_
-				   << " not implemented" << exit(FatalError);
+                   << " not implemented" << exit(FatalError);
     }
 
     return sArea;
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -619,8 +625,9 @@ scalar ibMesh::calculateTriangleArea
     point p2
 )
 {
-    return mag(0.5*((p1 - p0)^(p2 - p1)));
+    return mag(0.5*((p1 - p0) ^ (p2 - p1)));
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -758,6 +765,7 @@ void ibMesh::createCutCellAndCenter
     return;
 }
 
+
 //---------------------------------------------------------------------------//
 
 void ibMesh::getClosestPointAndNormal
@@ -777,7 +785,7 @@ void ibMesh::getClosestPointAndNormal
     const triSurfaceMesh& ibTempMesh(bodySurfMesh_());
     ibTempMesh.getNormal(ibPointIndexHitList,normalVectorField);
 
-    if(ibPointIndexHit.hit())
+    if (ibPointIndexHit.hit())
     {
         //~ normal = normalVectorField[0];
         closestPoint = ibPointIndexHit.hitPoint();
@@ -786,10 +794,11 @@ void ibMesh::getClosestPointAndNormal
     }
     else
     {
-        //~ FatalError << "Missing the closest point from " << startPoint << " to " << stlName_ << exit(FatalError);
-        Info << "Missing the closest point from " << startPoint << " to " << stlName_ << endl;
+        Info<< "Missing the closest point from " << startPoint
+            << " to " << stlName_ << endl;
     }
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -843,7 +852,13 @@ scalar ibMesh::getCellSize
         vector boundSize = boundMax - boundMin;
 
         // get surface normal but in absolute values
-        vector absSurfNorm = vector(mag(surfNorm.x()), mag(surfNorm.y()), mag(surfNorm.z()));
+        vector absSurfNorm =
+            vector
+            (
+                mag(surfNorm.x()),
+                mag(surfNorm.y()),
+                mag(surfNorm.z())
+            );
 
         // get cell size in direction of surface normal
         cellSize = mag(boundSize & absSurfNorm);
@@ -852,6 +867,7 @@ scalar ibMesh::getCellSize
 
     return cellSize;
 }
+
 
 //---------------------------------------------------------------------------//
 
@@ -872,14 +888,13 @@ void ibMesh::correctY
     {
         return;
     }
-
     else
     {
         yCorrected_ = true;
     }
 
     // set search distance span
-    vector sDSpan(4.0*(mesh_.bounds().max()-mesh_.bounds().min()));
+    vector sDSpan(4.0*(mesh_.bounds().max() - mesh_.bounds().min()));
 
     // loop over all cells
     forAll(y, cellI)

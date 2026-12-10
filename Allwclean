@@ -38,4 +38,6 @@ cd $cwd/applications/utilities/createLambdaBoundary
 cd $cwd/applications/utilities/correctLambdaBoundary
 ./Allwclean
 
+rm -f "$FOAM_USER_APPBIN/foamStyle"
+
 cd $cwd

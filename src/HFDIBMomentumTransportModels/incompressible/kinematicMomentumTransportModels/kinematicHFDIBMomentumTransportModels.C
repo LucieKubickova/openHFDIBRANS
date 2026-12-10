@@ -6,32 +6,25 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
-
-InNamspace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "kinematicHFDIBMomentumTransportModels.H"
@@ -52,19 +45,19 @@ makeBaseHFDIBMomentumTransportModel
 // Laminar models
 // -------------------------------------------------------------------------- //
 
-#include "../../momentumTransportModels/lnInclude/HFDIBStokes.H"
+#include "HFDIBStokes.H"
 makeHFDIBLaminarModel(HFDIBStokes);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBGeneralizedNewtonian.H"
+#include "HFDIBGeneralizedNewtonian.H"
 makeHFDIBLaminarModel(HFDIBGeneralizedNewtonian);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBMaxwell.H"
+#include "HFDIBMaxwell.H"
 makeHFDIBLaminarModel(HFDIBMaxwell);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBGiesekus.H"
+#include "HFDIBGiesekus.H"
 makeHFDIBLaminarModel(HFDIBGiesekus);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBPTT.H"
+#include "HFDIBPTT.H"
 makeHFDIBLaminarModel(HFDIBPTT);
 
 
@@ -72,16 +65,17 @@ makeHFDIBLaminarModel(HFDIBPTT);
 // RAS models
 // -------------------------------------------------------------------------- //
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKOmega.H"
+#include "HFDIBKOmega.H"
 makeHFDIBRASModel(HFDIBKOmega);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKOmegaSST.H"
+#include "HFDIBKOmegaSST.H"
 makeHFDIBRASModel(HFDIBKOmegaSST);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBKEpsilon.H"
+#include "HFDIBKEpsilon.H"
 makeHFDIBRASModel(HFDIBKEpsilon);
 
-#include "../../momentumTransportModels/lnInclude/HFDIBRealizableKE.H"
+#include "HFDIBRealizableKE.H"
 makeHFDIBRASModel(HFDIBRealizableKE);
+
 
 // ************************************************************************* //

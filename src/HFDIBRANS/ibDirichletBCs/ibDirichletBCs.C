@@ -6,200 +6,53 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
-
-InNamspace
+InNamespace
     Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "ibDirichletBCs.H"
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
-ibDirichletBCs::ibDirichletBCs
-(
-    const fvMesh& mesh,
-    ibMesh& ibMesh,
-    const volScalarField& body,
-    List<DynamicList<boundaryCell>>& boundaryCells,
-    List<DynamicList<surfaceCell>>& surfaceCells,
-    labelField& isBoundaryCell
-)
-:
-mesh_(mesh),
-ibMesh_(ibMesh),
-body_(body),
-boundaryCells_(boundaryCells),
-surfaceCells_(surfaceCells),
-isBoundaryCell_(isBoundaryCell),
-turbulenceProperties_
-(
-    IOobject
-    (
-        "turbulenceProperties",
-        "constant",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-),
-transportProperties_
-(   
-    IOobject
-    (       
-        "transportProperties",
-        "constant",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-),
-HFDIBDEMDict_
-(
-    IOobject
-    (
-        "HFDIBDEMDict",
-        "constant",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-),
-fvSchemes_
-(
-    IOobject
-    (
-        "fvSchemes",
-        "system",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-),
-yPlusi_
-(
-    IOobject
-    (
-        "yPlusi",
-        mesh_.time().timeName(),
-        mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
-    ),
-    mesh_,
-    dimensionedScalar("zero", dimless, -1.0)
-),
-uTaui_
-(
-    IOobject
-    (
-        "uTaui",
-        mesh_.time().timeName(),
-        mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
-    ),
-    mesh_,
-    dimensionedScalar("zero", dimless, 0.0)
-),
-nuti_
-(
-    IOobject
-    (
-        "nuti",
-        mesh_.time().timeName(),
-        mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
-    ),
-    mesh_,
-    dimensionedScalar("zero", dimless, 0.0)
-),
-kappa_(0.41),
-E_(9.8),
-Prt_(0.85),
-Cmu_(0.09),
-Ceps2_(1.9),
-beta1_(0.075)
-{
-    // initiate lists
-    nutAtIB_.setSize(Pstream::nProcs());
-    kAtIB_.setSize(Pstream::nProcs());
-    uTauAtIB_.setSize(Pstream::nProcs());
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-    // read turbulence properties
-    turbulenceProperties_.lookup("simulationType") >> simulationType_;
-    
-    // read HFDIBDEMDict
-    thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
-    useYEff_ = HFDIBDEMDict_.lookupOrDefault<bool>("useEffectiveDist", true);
-    uTauType_ = HFDIBDEMDict_.lookupOrDefault<word>("uTauType", "freeStreamCell");
-    uTauCoeff_ = HFDIBDEMDict_.lookupOrDefault<scalar>("uTauCoeff", 1.0);
-
-    // read boundary conditions
-    HFDIBBCsDict_ = HFDIBDEMDict_.subDict("wallFunctions");
-    UBC_ = HFDIBBCsDict_.lookupOrDefault<word>("U", "noSlip");
-    TBC_ = HFDIBBCsDict_.lookupOrDefault<word>("T", "fixedValue");
-
-    // read simulation type
-    if (simulationType_ != "laminar")
-    {
-        nutWF_ = HFDIBBCsDict_.lookupOrDefault<word>("nut", "undefined");
-        alphatWF_ = HFDIBBCsDict_.lookupOrDefault<word>("alphat", "undefined");
-        kWF_ = HFDIBBCsDict_.lookupOrDefault<word>("k", "undefined");
-        omegaWF_ = HFDIBBCsDict_.lookupOrDefault<word>("omega", "undefined");
-        epsilonWF_ = HFDIBBCsDict_.lookupOrDefault<word>("epsilon", "undefined");
-    }
-
-    // compute turbulence parameters
-    Cmu75_ = Foam::pow(Cmu_, 0.75);
-    Cmu25_ = pow025(Cmu_);
-    Cmu5_ = Foam::sqrt(Cmu_);
-    calcYPlusLam();
-}
-
-//---------------------------------------------------------------------------//
-ibDirichletBCs::~ibDirichletBCs()
-{
-}
-
-//---------------------------------------------------------------------------//
 void ibDirichletBCs::calcYPlusLam
 (
 )
 {
     yPlusLam_ = 11.0;
 
-    for (int i=0; i<10; i++)
+    for (int i = 0; i < 10; i++)
     {
         yPlusLam_ = Foam::log(max(E_*yPlusLam_, 1))/kappa_;
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 scalar ibDirichletBCs::yPlusTherm
 (
     const scalar P,
@@ -233,23 +86,179 @@ scalar ibDirichletBCs::yPlusTherm
     return ypt;
 }
 
-//---------------------------------------------------------------------------//
-void ibDirichletBCs::setSizeToLists
-(
-)
-{
-    // set size
-    nutAtIB_[Pstream::myProcNo()].setSize(boundaryCells_[Pstream::myProcNo()].size());
-    kAtIB_[Pstream::myProcNo()].setSize(boundaryCells_[Pstream::myProcNo()].size());
-    uTauAtIB_[Pstream::myProcNo()].setSize(boundaryCells_[Pstream::myProcNo()].size());
 
-    // reset
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+ibDirichletBCs::ibDirichletBCs
+(
+    const fvMesh& mesh,
+    ibMesh& ibMesh,
+    const volScalarField& body,
+    List<DynamicList<boundaryCell>>& boundaryCells,
+    List<DynamicList<surfaceCell>>& surfaceCells,
+    labelField& isBoundaryCell
+)
+:
+    mesh_(mesh),
+    ibMesh_(ibMesh),
+    body_(body),
+    boundaryCells_(boundaryCells),
+    surfaceCells_(surfaceCells),
+    isBoundaryCell_(isBoundaryCell),
+    turbulenceProperties_
+    (
+        IOobject
+        (
+            "turbulenceProperties",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    transportProperties_
+    (
+        IOobject
+        (
+            "transportProperties",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    HFDIBDEMDict_
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    fvSchemes_
+    (
+        IOobject
+        (
+            "fvSchemes",
+            "system",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    yPlusi_
+    (
+        IOobject
+        (
+            "yPlusi",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar("zero", dimless, -1.0)
+    ),
+    uTaui_
+    (
+        IOobject
+        (
+            "uTaui",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar("zero", dimless, 0.0)
+    ),
+    nuti_
+    (
+        IOobject
+        (
+            "nuti",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar("zero", dimless, 0.0)
+    ),
+    kappa_(0.41),
+    E_(9.8),
+    Prt_(0.85),
+    Cmu_(0.09),
+    Ceps2_(1.9),
+    beta1_(0.075)
+{
+    // initiate lists
+    nutAtIB_.setSize(Pstream::nProcs());
+    kAtIB_.setSize(Pstream::nProcs());
+    uTauAtIB_.setSize(Pstream::nProcs());
+
+    // read turbulence properties
+    turbulenceProperties_.lookup("simulationType") >> simulationType_;
+
+    // read HFDIBDEMDict
+    thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
+    useYEff_ = HFDIBDEMDict_.lookupOrDefault<bool>("useEffectiveDist", true);
+    uTauType_ =
+        HFDIBDEMDict_.lookupOrDefault<word>("uTauType", "freeStreamCell");
+    uTauCoeff_ = HFDIBDEMDict_.lookupOrDefault<scalar>("uTauCoeff", 1.0);
+
+    // read boundary conditions
+    HFDIBBCsDict_ = HFDIBDEMDict_.subDict("wallFunctions");
+    UBC_ = HFDIBBCsDict_.lookupOrDefault<word>("U", "noSlip");
+    TBC_ = HFDIBBCsDict_.lookupOrDefault<word>("T", "fixedValue");
+
+    // read simulation type
+    if (simulationType_ != "laminar")
+    {
+        nutWF_ = HFDIBBCsDict_.lookupOrDefault<word>("nut", "undefined");
+        alphatWF_ = HFDIBBCsDict_.lookupOrDefault<word>("alphat", "undefined");
+        kWF_ = HFDIBBCsDict_.lookupOrDefault<word>("k", "undefined");
+        omegaWF_ = HFDIBBCsDict_.lookupOrDefault<word>("omega", "undefined");
+        epsilonWF_ =
+            HFDIBBCsDict_.lookupOrDefault<word>("epsilon", "undefined");
+    }
+
+    // compute turbulence parameters
+    Cmu75_ = Foam::pow(Cmu_, 0.75);
+    Cmu25_ = pow025(Cmu_);
+    Cmu5_ = Foam::sqrt(Cmu_);
+    calcYPlusLam();
+}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+ibDirichletBCs::~ibDirichletBCs()
+{}
+
+
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void ibDirichletBCs::setSizeToLists()
+{
+    // Set size
+    scalar bCellSize = boundaryCells_[Pstream::myProcNo()].size();
+    nutAtIB_[Pstream::myProcNo()].setSize(bCellSize);
+    kAtIB_[Pstream::myProcNo()].setSize(bCellSize);
+    uTauAtIB_[Pstream::myProcNo()].setSize(bCellSize);
+
+    // Reset
     nutAtIB_[Pstream::myProcNo()] = 0.0;
     kAtIB_[Pstream::myProcNo()] = 0.0;
     uTauAtIB_[Pstream::myProcNo()] = 0.0;
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::UAtIB
 (
     List<vector>& UIB,
@@ -291,11 +300,15 @@ void ibDirichletBCs::UAtIB
 
     else
     {
-        FatalError << UBC_ << " condition for U in " << simulationType_ << " not implemented at the IB" << exit(FatalError);
+        FatalError
+            << UBC_ << " condition for U in " << simulationType_
+            << " not implemented at the IB" << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::TAtIB
 (
     List<scalar>& TIB,
@@ -320,33 +333,42 @@ void ibDirichletBCs::TAtIB
             if (Pstream::nProcs() == 1)
             {
                 // get cell label
-                label inCellI = boundaryCells_[Pstream::myProcNo()][bCell].iCell_;
+                label inCellI =
+                    boundaryCells_[Pstream::myProcNo()][bCell].iCell_;
 
                 // Note (LK): works only single core
                 TIB[bCell] = T[inCellI];
             }
             else
             {
-                FatalError << "zeroGradient condition for T is not implemented for multiple processors" << exit(FatalError);
+                FatalError
+                    << "zeroGradient condition for T is not implemented "
+                    << "for multiple processors" << exit(FatalError);
             }
         }
     }
 
     else
     {
-        FatalError << TBC_ << " condition for T in " << simulationType_ << " not implemented at the IB" << exit(FatalError);
+        FatalError
+            << TBC_ << " condition for T in " << simulationType_
+            << " not implemented at the IB" << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::updateUTauAtIB
 (
     volScalarField& k
 )
 {
     // prepare interpolation scheme
-    dictionary HFDIBInnerSchemes = fvSchemes_.subDict("HFDIBSchemes").subDict("innerSchemes");
-    autoPtr<interpolation<scalar>> interpK = interpolation<scalar>::New(HFDIBInnerSchemes, k);
+    dictionary HFDIBInnerSchemes =
+        fvSchemes_.subDict("HFDIBSchemes").subDict("innerSchemes");
+    autoPtr<interpolation<scalar>> interpK =
+        interpolation<scalar>::New(HFDIBInnerSchemes, k);
 
     // prepare sync
     List<DynamicList<label>> fCellsToSync(Pstream::nProcs());
@@ -365,11 +387,17 @@ void ibDirichletBCs::updateUTauAtIB
             label cellI = boundaryCells_[Pstream::myProcNo()][bCell].bCell_;
 
             // compute uTau
-            uTauAtIB_[Pstream::myProcNo()][bCell] = Cmu25_*Foam::sqrt(k[cellI]);
+            uTauAtIB_[Pstream::myProcNo()][bCell] =
+                Cmu25_*Foam::sqrt(k[cellI]);
         }
     }
 
-    else if (uTauType_ == "effectiveDistance" or uTauType_ == "cellDistance" or uTauType_ == "coeffDistance")
+    else if
+    (
+        uTauType_ == "effectiveDistance"
+     or uTauType_ == "cellDistance"
+     or uTauType_ == "coeffDistance"
+    )
     {
         // loop over boundary cells
         forAll(boundaryCells_[Pstream::myProcNo()], bCell)
@@ -414,7 +442,9 @@ void ibDirichletBCs::updateUTauAtIB
                 kCell = cellI;
                 kProc = Pstream::myProcNo();
             }
-            else //~ if (ibMesh_.pointInCell(yEffPoint, fCell1)) // Note (LK): the distPoint should not be farther than one cell away
+            // Note (LK): the distPoint should not be farther than one
+            // cell away
+            else //~ if (ibMesh_.pointInCell(yEffPoint, fCell1))
             {
                 kCell = fCell1;
                 kProc = fProc1;
@@ -431,7 +461,8 @@ void ibDirichletBCs::updateUTauAtIB
                 scalar kPoint = interpK->interpolate(distPoint, kCell);
 
                 // compute friction velocity
-                uTauAtIB_[Pstream::myProcNo()][bCell] = Cmu25_*Foam::sqrt(kPoint);
+                uTauAtIB_[Pstream::myProcNo()][bCell] =
+                    Cmu25_*Foam::sqrt(kPoint);
             }
 
             else
@@ -464,18 +495,21 @@ void ibDirichletBCs::updateUTauAtIB
             fProc = boundaryCells_[Pstream::myProcNo()][bCell].fProc1_;
             fPoint = boundaryCells_[Pstream::myProcNo()][bCell].fPoint1_;
 
-            // check body -- Note (LK): not really working for pipe or anything, but idea to smooth out
+            // check body -- Note (LK): not really working for pipe or
+            // anything, but idea to smooth out
             //~ if (body_[cellI] < thrSurf_)
             //~ {
                 //~ fCell = boundaryCells_[Pstream::myProcNo()][bCell].fCell1_;
                 //~ fProc = boundaryCells_[Pstream::myProcNo()][bCell].fProc1_;
-                //~ fPoint = boundaryCells_[Pstream::myProcNo()][bCell].fPoint1_;
+                //~ fPoint =
+            //~         boundaryCells_[Pstream::myProcNo()][bCell].fPoint1_;
             //~ }
             //~ else
             //~ {
                 //~ fCell = boundaryCells_[Pstream::myProcNo()][bCell].fCell2_;
                 //~ fProc = boundaryCells_[Pstream::myProcNo()][bCell].fProc2_;
-                //~ fPoint = boundaryCells_[Pstream::myProcNo()][bCell].fPoint2_;
+                //~ fPoint =
+            //          boundaryCells_[Pstream::myProcNo()][bCell].fPoint2_;
             //~ }
 
             // compute uTau based on values from the free stream
@@ -487,20 +521,23 @@ void ibDirichletBCs::updateUTauAtIB
                     scalar kPoint = interpK->interpolate(fPoint, fCell);
 
                     // compute friction velocity
-                    uTauAtIB_[Pstream::myProcNo()][bCell] = Cmu25_*Foam::sqrt(kPoint);
+                    uTauAtIB_[Pstream::myProcNo()][bCell] =
+                        Cmu25_*Foam::sqrt(kPoint);
                 }
 
                 else
                 {
                     // compute friction velocity
-                    uTauAtIB_[Pstream::myProcNo()][bCell] = Cmu25_*Foam::sqrt(k[fCell]);
+                    uTauAtIB_[Pstream::myProcNo()][bCell] =
+                        Cmu25_*Foam::sqrt(k[fCell]);
                 }
             }
 
             else if (fProc == -1)
             {
                 // get uTau from the boundary cell itself
-                uTauAtIB_[Pstream::myProcNo()][bCell] = Cmu25_*Foam::sqrt(k[cellI]);
+                uTauAtIB_[Pstream::myProcNo()][bCell] =
+                    Cmu25_*Foam::sqrt(k[cellI]);
             }
 
             else
@@ -514,7 +551,9 @@ void ibDirichletBCs::updateUTauAtIB
 
     else
     {
-        FatalError << "uTau calculation type " << uTauType_ << " not implemented" << exit(FatalError);
+        FatalError
+            << "uTau calculation type " << uTauType_
+            << " not implemented" << exit(FatalError);
     }
 
     // sync with other processors
@@ -522,7 +561,7 @@ void ibDirichletBCs::updateUTauAtIB
     PstreamBuffers pBufsFPoints(Pstream::commsTypes::nonBlocking);
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendFCells(proci, pBufsFCells);
             UOPstream sendFPoints(proci, pBufsFPoints);
@@ -552,7 +591,11 @@ void ibDirichletBCs::updateUTauAtIB
                 point recPoint = recFPoints[rCell];
 
                 scalar uTau;
-                if (uTauType_ == "interpPoint" or uTauType_ == "effectiveDistance")
+                if
+                (
+                    uTauType_ == "interpPoint"
+                 or uTauType_ == "effectiveDistance"
+                )
                 {
                     // interpolate k
                     scalar kPoint = interpK->interpolate(recPoint, recCell);
@@ -575,7 +618,7 @@ void ibDirichletBCs::updateUTauAtIB
     // return
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendUTaus(proci, pBufsFCells);
             sendUTaus << uTausToRetr[proci];
@@ -616,7 +659,9 @@ void ibDirichletBCs::updateUTauAtIB
     saveUTau();
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::nutAtIB
 (
     volScalarField& k,
@@ -666,7 +711,8 @@ void ibDirichletBCs::nutAtIB
             // compute the values at the surface
             if (yPlus > yPlusLam_)
             {
-                nutAtIB_[Pstream::myProcNo()][bCell] = nu[cellI]*(yPlus*kappa_/Foam::log(E_*yPlus) - 1.0);
+                nutAtIB_[Pstream::myProcNo()][bCell] =
+                    nu[cellI]*(yPlus*kappa_/Foam::log(E_*yPlus) - 1.0);
             }
 
             // save
@@ -676,11 +722,15 @@ void ibDirichletBCs::nutAtIB
 
     else
     {
-        FatalError << nutWF_ << " condition for nut not implemented at the IB" << exit(FatalError);
+        FatalError
+            << nutWF_ << " condition for nut not implemented at the IB"
+            << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::correctAlphatAtIB
 (
     List<scalar>& alphatIB,
@@ -725,15 +775,23 @@ void ibDirichletBCs::correctAlphatAtIB
             const scalar Prat = Pr/Prt_;
 
             // Thermal sublayer thickness
-            const scalar P = 9.24*(Foam::pow(Prat, 0.75) - 1.0)*(1.0 + 0.28*Foam::exp(-0.007*Prat)); // Psmooth function in source
+            // Psmooth function in source
+            const scalar P =
+            (
+                9.24
+               *(Foam::pow(Prat, 0.75) - 1.0)
+               *(1.0 + 0.28*Foam::exp(-0.007*Prat))
+            );
             const scalar yPlusTherm = this->yPlusTherm(P, Prat);
 
             // Update turbulent thermal conductivity
             if (yPlus > yPlusTherm)
             {
                 const scalar kt =
-                    nu[cellI]*(yPlus/(Prt_*(Foam::log(E_*yPlus)/kappa_ + P)) - 1.0/Pr);
-
+                (
+                    nu[cellI]
+                   *(yPlus/(Prt_*(Foam::log(E_*yPlus)/kappa_ + P)) - 1.0/Pr)
+                );
                 alphatIB[bCell] = max(scalar(0), kt);
             }
             else
@@ -752,7 +810,9 @@ void ibDirichletBCs::correctAlphatAtIB
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::kAtIB
 (
     List<scalar>& kIB,
@@ -795,10 +855,11 @@ void ibDirichletBCs::kAtIB
                 kIB[bCell] = (Ck/kappa_*Foam::log(yPlus) + Bk)*sqr(uTau);
             }
 
-            else 
+            else
             {
                 scalar C = 11.0;
-                scalar Cf = (1.0/sqr(yPlus + C) + 2.0*yPlus/pow3(C) - 1.0/sqr(C));
+                scalar Cf =
+                    (1.0/sqr(yPlus + C) + 2.0*yPlus/pow3(C) - 1.0/sqr(C));
                 kIB[bCell] = (2400.0/sqr(Ceps2_)*Cf)*sqr(uTau);
             }
         }
@@ -818,11 +879,15 @@ void ibDirichletBCs::kAtIB
 
     else
     {
-        FatalError << kWF_ << " condition for k not implemented at the IB" << exit(FatalError);
+        FatalError
+            << kWF_ << " condition for k not implemented at the IB"
+            << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::omegaGAtIB
 (
     List<scalar>& omegaIB,
@@ -876,7 +941,7 @@ void ibDirichletBCs::omegaGAtIB
             // compute local Reynolds number
             scalar Rey = yOrtho*uTau/nu[cellI];
             Rey /= Cmu25_;
-            
+
             // compute normalized variables
             const scalar yPlus = Cmu25_*Rey;
             const scalar uPlus = (1/kappa_)*Foam::log(E_*yPlus);
@@ -899,7 +964,12 @@ void ibDirichletBCs::omegaGAtIB
                 const scalar omegaLog = uStar/(Cmu5_*kappa_*yOrtho);
 
                 omegaIB[bCell] = lamFrac*omegaVis + turbFrac*omegaLog;
-                GIB[bCell] = lamFrac*G[cellI] + turbFrac*sqr(uStar*magGradUWall*yOrtho/uPlus)/(nu[cellI]*kappa_*yPlus);
+                GIB[bCell] =
+                (
+                    lamFrac*G[cellI] + turbFrac
+                   *sqr(uStar*magGradUWall*yOrtho/uPlus)
+                   /(nu[cellI]*kappa_*yPlus)
+                );
             }
 
             else
@@ -915,7 +985,11 @@ void ibDirichletBCs::omegaGAtIB
                     const scalar uStar = uTau;
 
                     omegaIB[bCell] = uStar/(Cmu5_*kappa_*yOrtho);
-                    GIB[bCell] = sqr(uStar*magGradUWall*yOrtho/uPlus)/(nu[cellI]*kappa_*yPlus);
+                    GIB[bCell] =
+                    (
+                        sqr(uStar*magGradUWall*yOrtho/uPlus)
+                       /(nu[cellI]*kappa_*yPlus)
+                    );
                 }
             }
         }
@@ -923,11 +997,16 @@ void ibDirichletBCs::omegaGAtIB
 
     else
     {
-        FatalError << omegaWF_ << " condition for omega and G not implemented at the IB" << exit(FatalError);
+        FatalError
+            << omegaWF_
+            << " condition for omega and G not implemented at the IB"
+            << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::epsilonGAtIB
 (
     List<scalar>& epsilonIB,
@@ -988,7 +1067,11 @@ void ibDirichletBCs::epsilonGAtIB
             if (yPlus > yPlusLam_)
             {
                 epsilonIB[bCell] = pow3(uTau)/(kappa_*yOrtho);
-                GIB[bCell] = (nutAtIB_[Pstream::myProcNo()][bCell] + nu[cellI])*magGradUWall*uTau/(kappa_*yOrtho);
+                GIB[bCell] =
+                (
+                    (nutAtIB_[Pstream::myProcNo()][bCell] + nu[cellI])
+                   *magGradUWall*uTau/(kappa_*yOrtho)
+                );
             }
 
             else
@@ -1001,11 +1084,16 @@ void ibDirichletBCs::epsilonGAtIB
 
     else
     {
-        FatalError << epsilonWF_ << " condition for epsilon and G not implemented at the IB" << exit(FatalError);
+        FatalError
+            << epsilonWF_
+            << " condition for epsilon and G not implemented at the IB"
+            << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::calculateWallShearStress
 (
     volVectorField& tauw,
@@ -1037,10 +1125,14 @@ void ibDirichletBCs::calculateWallShearStress
 
         // correct gradient
         vector normal = boundaryCells_[Pstream::myProcNo()][bCell].sNorm_;
-        tensor correction = normal * (snGradU[Pstream::myProcNo()][bCell] - (normal & gradU[cellI]));
+        tensor correction =
+        (
+            normal
+           *(snGradU[Pstream::myProcNo()][bCell] - (normal & gradU[cellI]))
+        );
 
         // calculate dev tau
-        symmTensor devTau = -nuEff * dev(twoSymm(gradU[cellI] + correction));
+        symmTensor devTau = -nuEff*dev(twoSymm(gradU[cellI] + correction));
 
         // calculate wall shear stress
         tauwIB[bCell] = -normal & devTau;
@@ -1050,7 +1142,9 @@ void ibDirichletBCs::calculateWallShearStress
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::calculateForces
 (
     volVectorField& fN,
@@ -1119,15 +1213,18 @@ void ibDirichletBCs::calculateForces
         label inCellI = boundaryCells_[Pstream::myProcNo()][bCell].iCell_;
 
         // save to added
-        if (body_[outCellI] < 0.5 && body_[outCellI] >= thrSurf_) // Note (LK): type 0
+        // Note (LK): type 0
+        if (body_[outCellI] < 0.5 && body_[outCellI] >= thrSurf_)
         {
             surfAdded[outCellI] += 1.0;
         }
-        else if (body_[outCellI] < thrSurf_ && body_[inCellI] < 1.0 - thrSurf_) // Note (LK): type 1
+        // Note (LK): type 1
+        else if (body_[outCellI] < thrSurf_ && body_[inCellI] < 1.0 - thrSurf_)
         {
             surfAdded[inCellI] += 1.0;
         }
-        else // Note (LK): type 2
+         // Note (LK): type 2
+        else
         {
             surfAdded[outCellI] += 1.0;
         }
@@ -1154,7 +1251,8 @@ void ibDirichletBCs::calculateForces
         }
 
         // get and save surf point
-        surfPoints[whereI] = boundaryCells_[Pstream::myProcNo()][bCell].sPoint_;
+        surfPoints[whereI] =
+            boundaryCells_[Pstream::myProcNo()][bCell].sPoint_;
 
         // add wall shear stress
         tauws[whereI] += tauw[outCellI]/surfAdded[whereI];
@@ -1166,10 +1264,13 @@ void ibDirichletBCs::calculateForces
         scalar sA = boundaryCells_[Pstream::myProcNo()][bCell].sArea_;
 
         // calculate normal force
-        fN[whereI] += rhoInf*normal*sA*(p[outCellI] - pRef/rhoInf)/surfAdded[whereI]; // Note (LK): zero gradient considered
+        // Note (LK): zero gradient considered
+        fN[whereI] +=
+            rhoInf*normal*sA*(p[outCellI] - pRef/rhoInf)/surfAdded[whereI];
 
         // calculate tangential force
-        fT[whereI] += -1*sA*rhoInf*tauw[outCellI]/surfAdded[whereI]; // Note (LK): minus in calculation of tauw
+        // Note (LK): minus in calculation of tauw
+        fT[whereI] += -1*sA*rhoInf*tauw[outCellI]/surfAdded[whereI];
     }
 
     // check if some surface cells were skipped
@@ -1206,7 +1307,7 @@ void ibDirichletBCs::calculateForces
             {
                 continue;
             }
-            
+
             // get owner and neighbor
             label owner(mesh_.owner()[faceI]);
             label neighbor(mesh_.neighbour()[faceI]);
@@ -1246,7 +1347,9 @@ void ibDirichletBCs::calculateForces
     surfAdded.write();
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::calculateForceCoeffs
 (
     scalar& Cl,
@@ -1260,8 +1363,10 @@ void ibDirichletBCs::calculateForceCoeffs
     scalar rhoInf = forceDict.lookupOrDefault<scalar>("rhoInf", 1000.0);
     scalar magUInf = forceDict.lookupOrDefault<scalar>("magUInf", 1.0);
     scalar ARef = forceDict.lookupOrDefault<scalar>("ARef", 1.0);
-    vector liftDir = forceDict.lookupOrDefault<vector>("liftDir", vector(0,1,0));
-    vector dragDir = forceDict.lookupOrDefault<vector>("dragDir", vector(1,0,0));
+    vector liftDir =
+        forceDict.lookupOrDefault<vector>("liftDir", vector(0,1,0));
+    vector dragDir =
+        forceDict.lookupOrDefault<vector>("dragDir", vector(1,0,0));
 
     // calculate dynamic pressure
     scalar pDyn = 0.5*rhoInf*magUInf*magUInf;
@@ -1272,13 +1377,15 @@ void ibDirichletBCs::calculateForceCoeffs
     // calculate coeffs fields
     Field<scalar> fieldCl = (totForce & liftDir)/(ARef*pDyn);
     Field<scalar> fieldCd = (totForce & dragDir)/(ARef*pDyn);
-    
+
     // calculate coefficients
     Cl = sum(fieldCl);
     Cd = sum(fieldCd);
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::saveUTau
 (
 )
@@ -1297,7 +1404,9 @@ void ibDirichletBCs::saveUTau
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibDirichletBCs::snGradUAtIB
 (
     const volVectorField& U,
@@ -1324,11 +1433,13 @@ void ibDirichletBCs::snGradUAtIB
         }
 
         // calculate surface normal gradient
-        vector snGrad = (vector::zero - U[cellI])/yOrtho; // Note (LK): not moving solid considered, should be changed
+        // Note (LK): not moving solid considered, should be changed
+        vector snGrad = (vector::zero - U[cellI])/yOrtho;
 
         // assign
         snGradU[Pstream::myProcNo()].append(snGrad);
     }
 }
+
 
 // ************************************************************************* //

@@ -40,7 +40,8 @@ namespace HFDIBLaminarModels
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<class BasicMomentumTransportModel>
-HFDIBGeneralizedNewtonian<BasicMomentumTransportModel>::HFDIBGeneralizedNewtonian
+HFDIBGeneralizedNewtonian<BasicMomentumTransportModel>::
+HFDIBGeneralizedNewtonian
 (
     const alphaField& alpha,
     const rhoField& rho,
@@ -73,7 +74,11 @@ HFDIBGeneralizedNewtonian<BasicMomentumTransportModel>::HFDIBGeneralizedNewtonia
     (
         IOobject
         (
-            IOobject::groupName("HFDIBGeneralizedNewtonian:nu", alphaRhoPhi.group()),
+            IOobject::groupName
+            (
+                "HFDIBGeneralizedNewtonian:nu",
+                alphaRhoPhi.group()
+            ),
             this->runTime_.timeName(),
             this->mesh_,
             IOobject::NO_READ,

@@ -58,7 +58,7 @@ volScalarField p_rgh
     mesh
 );
 
-Info << "Reading field U\n" << endl;
+Info<< "Reading field U\n" << endl;
 volVectorField U
 (
     IOobject
@@ -72,7 +72,7 @@ volVectorField U
     mesh
 );
 
-Info << "Creating field Ui\n" << endl;
+Info<< "Creating field Ui\n" << endl;
 volVectorField Ui
 (
     IOobject
@@ -86,7 +86,7 @@ volVectorField Ui
     U
 );
 
-Info << "Reading field lambda\n" << endl;
+Info<< "Reading field lambda\n" << endl;
 volScalarField lambda
 (
     IOobject
@@ -98,10 +98,10 @@ volScalarField lambda
         IOobject::AUTO_WRITE
     ),
     mesh,
-	dimensionedScalar("zero", dimless, 0.0)
+    dimensionedScalar("zero", dimless, 0.0)
 );
 
-Info << "Creating field surfaceU\n" << endl;
+Info<< "Creating field surfaceU\n" << endl;
 volScalarField surfaceU
 (
     IOobject
@@ -116,7 +116,7 @@ volScalarField surfaceU
     dimensionedScalar("zero",dimless,0)
 );
 
-Info << "Creating field surfaceT\n" << endl;
+Info<< "Creating field surfaceT\n" << endl;
 volScalarField surfaceT
 (
     IOobject
@@ -131,7 +131,7 @@ volScalarField surfaceT
     dimensionedScalar("zero",dimless,0)
 );
 
-Info << "Reading field f\n" << endl;
+Info<< "Reading field f\n" << endl;
 volVectorField f
 (
     IOobject

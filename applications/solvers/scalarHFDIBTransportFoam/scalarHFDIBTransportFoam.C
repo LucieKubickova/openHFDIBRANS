@@ -1,28 +1,28 @@
 /*---------------------------------------------------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     | Website:  https://openfoam.org
-    \\  /    A nd           | Copyright (C) 2011-2018 OpenFOAM Foundation
-     \\/     M anipulation  |
+                        _   _ ____ ____ _____ _____ _____ _____ _    _  _____
+                       | | | |  __|  _ \_   _|  __ \  __ \  _  \ \  | |/  _  \
+  ___  _ __   ___ _ __ | |_| | |_ | | | || | | |_/ / |_/ / |_| |  \ | |  |_|_/
+ / _ \| '_ \ / _ \ '_ \|  _  |  _|| | | || | |  __ \  _ ||  _  | \ \| |\___  \
+| (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
+ \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
+      | |                     H ybrid F ictitious D omain - I mmersed B oundary
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    This file is part of OpenFOAM.
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    OpenFOAM is free software: you can redistribute it and/or modify it
-    under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
     for more details.
 
     You should have received a copy of the GNU General Public License
-    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Application
-    scalarTransportFoam
+    scalarHFDIBTransportFoam
 
 Description
     Solves the steady or transient transport equation for a passive scalar.
@@ -30,10 +30,9 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
-#include "fvOptions.H"
 #include "simpleControl.H"
+#include "fvOptions.H"
 
-#include "triSurfaceMesh.H"
 #include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -62,7 +61,8 @@ int main(int argc, char *argv[])
     scalar tolEqn = readScalar(HFDIBSIMPLEDict.lookup("tolEqn"));
     scalar maxEqnIters = readScalar(HFDIBSIMPLEDict.lookup("maxEqnIters"));
     scalar TIn = readScalar(HFDIBSIMPLEDict.lookup("valInside"));
-    bool solveTInSolid = HFDIBSIMPLEDict.lookupOrDefault<bool>("solveTInSolid", false);
+    bool solveTInSolid =
+        HFDIBSIMPLEDict.lookupOrDefault<bool>("solveTInSolid", false);
 
     // prepare HFDIBRANS
     openHFDIBRANS HFDIBRANS(mesh, lambda);
@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
 
     while (simple.loop(runTime))
     {
-        Info << "Time = " << runTime.timeName() << nl << endl;
+        Info<< "Time = " << runTime.timeName() << nl << endl;
 
         // HFDIBRANS -- NOTE: this before or inside non-orthogonal loop?
         HFDIBRANS.computeTi(T, Ti, surfaceType, TIn, boundaryVal);
@@ -109,14 +109,16 @@ int main(int argc, char *argv[])
 
                 // HFDIBRANS: add to T equation
                 TEqn -= Tq;
-                            
+
                 solve(TEqn);
 
-                Info << "HFDIB: Max error in T -> Ti is " << (max(mag(surface*(Ti - T))).value()) << endl;
+                Info<< "HFDIB: Max error in T -> Ti is "
+                    << (max(mag(surface*(Ti - T))).value()) << endl;
 
                 if (max(surface*(Ti - T)).value() < tolEqn)
                 {
-                    Info << "HFDIB: T converged to Ti within max tolerance " << tolEqn << endl;
+                    Info<< "HFDIB: T converged to Ti within max tolerance "
+                        << tolEqn << endl;
                     break;
                 }
 

@@ -59,7 +59,7 @@ volVectorField U
     mesh
 );
 
-Info << "Reading field lambda\n" << endl;
+Info<< "Reading field lambda\n" << endl;
 volScalarField lambda
 (
     IOobject
@@ -73,7 +73,7 @@ volScalarField lambda
     mesh
 );
 
-Info << "Creating field surface\n" << endl;
+Info<< "Creating field surface\n" << endl;
 volScalarField surface
 (
     IOobject
@@ -109,7 +109,7 @@ dimensionedScalar DT
     transportProperties.lookup("DT")
 );
 
-Info << "Creating field DTEff\n" << endl;
+Info<< "Creating field DTEff\n" << endl;
 volScalarField DTEff
 (
     IOobject

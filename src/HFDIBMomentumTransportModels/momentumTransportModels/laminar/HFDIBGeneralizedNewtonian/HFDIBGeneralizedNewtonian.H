@@ -47,7 +47,7 @@ namespace HFDIBLaminarModels
 {
 
 /*---------------------------------------------------------------------------*\
-                    Class HFDIBGeneralizedNewtonian Declaration
+                  Class HFDIBGeneralizedNewtonian Declaration
 \*---------------------------------------------------------------------------*/
 
 template<class BasicMomentumTransportModel>
@@ -61,7 +61,8 @@ protected:
     // Protected data
 
         //- Run-time selectable non-Newtonian viscosity model
-        autoPtr<Foam::laminarModels::generalizedNewtonianViscosityModel> viscosityModel_;
+        autoPtr<Foam::laminarModels::generalizedNewtonianViscosityModel>
+            viscosityModel_;
 
         //- The non-Newtonian viscosity field
         volScalarField nu_;
@@ -80,7 +81,8 @@ public:
 
 
     //- Runtime type information
-    TypeName("generalizedNewtonian"); // Note: do not use HFDIBGeneralizedNewtonian
+    // Note: do not use HFDIBGeneralizedNewtonian
+    TypeName("generalizedNewtonian");
 
 
     // Constructors

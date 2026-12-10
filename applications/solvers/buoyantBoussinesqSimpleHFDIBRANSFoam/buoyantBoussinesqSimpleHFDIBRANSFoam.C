@@ -9,22 +9,20 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Application
-    buoyantBoussinesqSimpleFoam
+    buoyantBoussinesqSimpleHFDIBRANSFoam
 
 Group
     grpHeatTransferSolvers
@@ -52,18 +50,12 @@ Description
 
 #include "fvCFD.H"
 #include "singlePhaseTransportModel.H"
-#include "kinematicHFDIBMomentumTransportModel.H"
 #include "radiationModel.H"
 #include "noRadiation.H"
 #include "simpleControl.H"
 #include "fvOptions.H"
-#include "HFDIBMomentumTransportModel.H"
-#include "IncompressibleHFDIBMomentumTransportModel.H"
-#include "transportModel.H"
-#include "HFDIBRASModel.H"
-#include "HFDIBLaminarModel.H"
 
-#include "triSurfaceMesh.H"
+#include "kinematicHFDIBMomentumTransportModel.H"
 #include "openHFDIBRANS.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -88,7 +80,8 @@ int main(int argc, char *argv[])
     word surfaceTypeU;
     HFDIBSIMPLEDictU.lookup("surfaceType") >> surfaceTypeU;
     scalar boundaryValU = readScalar(HFDIBSIMPLEDictU.lookup("boundaryValue"));
-    vector UIn = HFDIBSIMPLEDictU.lookupOrDefault<vector>("valInside", vector::zero);
+    vector UIn =
+        HFDIBSIMPLEDictU.lookupOrDefault<vector>("valInside", vector::zero);
 
     // read dict for T
     dictionary HFDIBSIMPLEDictT = simple.dict().subDict("HFDIB").subDict("T");
@@ -96,7 +89,8 @@ int main(int argc, char *argv[])
     HFDIBSIMPLEDictT.lookup("surfaceType") >> surfaceTypeT;
     scalar boundaryValT = readScalar(HFDIBSIMPLEDictT.lookup("boundaryValue"));
     scalar TIn = readScalar(HFDIBSIMPLEDictT.lookup("valInside"));
-    scalar solveTInSolid = HFDIBSIMPLEDictT.lookupOrDefault<bool>("solveTInSolid", false);
+    scalar solveTInSolid =
+        HFDIBSIMPLEDictT.lookupOrDefault<bool>("solveTInSolid", false);
 
     // prepare HFDIBRANS
     openHFDIBRANS HFDIBRANS(mesh, lambda);
@@ -111,11 +105,11 @@ int main(int argc, char *argv[])
     Ti *= 0.0;
     Ti.correctBoundaryConditions();
 
-    Info << "\nStarting time loop\n" << endl;
+    Info<< "\nStarting time loop\n" << endl;
 
     while (simple.loop(runTime))
     {
-        Info << "Time = " << runTime.timeName() << nl << endl;
+        Info<< "Time = " << runTime.timeName() << nl << endl;
 
         // Pressure-velocity SIMPLE corrector
         {
@@ -129,14 +123,15 @@ int main(int argc, char *argv[])
 
         runTime.write();
 
-        Info << "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
+        Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"
             << nl << endl;
     }
 
-    Info << "End\n" << endl;
+    Info<< "End\n" << endl;
 
     return 0;
 }
+
 
 // ************************************************************************* //

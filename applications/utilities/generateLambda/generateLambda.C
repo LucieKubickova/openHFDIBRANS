@@ -9,34 +9,32 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Application
     generateLambda
 
 Description
-	A utility application to generate the lambda field based
-	on a provided STL file
+    A utility application to generate the lambda field based
+    on a provided STL file
 
 \*---------------------------------------------------------------------------*/
 
-#include "convexBody.H"
-#include "nonConvexBody.H"
-
 #include "fvCFD.H"
 #include "triSurfaceMesh.H"
+
+#include "convexBody.H"
+#include "nonConvexBody.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -44,125 +42,125 @@ int main(int argc, char *argv[])
 {
     #include "setRootCase.H"
     #include "createTime.H"
-	#include "createMesh.H"
+    #include "createMesh.H"
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-	Info << "Preparing lambda\n" << endl;
+    Info<< "Preparing lambda\n" << endl;
 
-	// Prepare lambda field
-	volScalarField lambda
-	(
-		IOobject
-		(
-			"lambda",
-			runTime.timeName(),
-			mesh,
-			IOobject::NO_READ,
-			IOobject::AUTO_WRITE
-		),
-		mesh,
-		dimensionedScalar("zero", dimless, 0.0)
-	);
+    // Prepare lambda field
+    volScalarField lambda
+    (
+        IOobject
+        (
+            "lambda",
+            runTime.timeName(),
+            mesh,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh,
+        dimensionedScalar("zero", dimless, 0.0)
+    );
 
-	Info<< "Reading HFDIBDEMDict\n" << endl;
+    Info<< "Reading HFDIBDEMDict\n" << endl;
 
-	// Load dictionary
-	IOdictionary HFDIBDEMDict
-	(
-		IOobject
-		(
-			"HFDIBDEMDict",
-			runTime.constant(),
-			mesh,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		)
-	);
+    // Load dictionary
+    IOdictionary HFDIBDEMDict
+    (
+        IOobject
+        (
+            "HFDIBDEMDict",
+            runTime.constant(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    );
 
-	// Read options
-	word stlName = HFDIBDEMDict.lookupOrDefault<word>("stlName", "");
+    // Read options
+    word stlName = HFDIBDEMDict.lookupOrDefault<word>("stlName", "");
 
-	if (stlName.empty())
-	{
-		FatalError
-			<< "No STL file name provided in HFDIBDEMDict. Aborting..."
-			<< exit(FatalError);
-	}
+    if (stlName.empty())
+    {
+        FatalError
+            << "No STL file name provided in HFDIBDEMDict. Aborting..."
+            << exit(FatalError);
+    }
 
-	scalar thrSurf =
-		HFDIBDEMDict.lookupOrDefault<scalar>("surfaceThreshold", 1.0);
-	scalar intSpan =
-		HFDIBDEMDict.lookupOrDefault<scalar>("interfaceSpan", 1.0);
-	bool sdBasedLambda =
-		HFDIBDEMDict.lookupOrDefault<bool>("sdBasedLambda", false);
-	word geomModel =
-		HFDIBDEMDict.lookupOrDefault<word>("geomModel", "convex");
+    scalar thrSurf =
+        HFDIBDEMDict.lookupOrDefault<scalar>("surfaceThreshold", 1.0);
+    scalar intSpan =
+        HFDIBDEMDict.lookupOrDefault<scalar>("interfaceSpan", 1.0);
+    bool sdBasedLambda =
+        HFDIBDEMDict.lookupOrDefault<bool>("sdBasedLambda", false);
+    word geomModel =
+        HFDIBDEMDict.lookupOrDefault<word>("geomModel", "convex");
 
-	// Load the STL
-	Info<< "Reading the " << stlName << " file" << nl << endl;
-	autoPtr<triSurfaceMesh> surfMesh
-	(
-		new triSurfaceMesh(
-			IOobject
-			(
-				stlName + ".stl",
-				runTime.constant(),
-				"triSurface",
-				mesh,
-				IOobject::MUST_READ,
-				IOobject::NO_WRITE
-			)
-		)
-	);
+    // Load the STL
+    Info<< "Reading the " << stlName << " file" << nl << endl;
+    autoPtr<triSurfaceMesh> surfMesh
+    (
+        new triSurfaceMesh(
+            IOobject
+            (
+                stlName + ".stl",
+                runTime.constant(),
+                "triSurface",
+                mesh,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE
+            )
+        )
+    );
 
-	autoPtr<triSurface> triSurf(new triSurface(surfMesh()));
-	autoPtr<triSurfaceSearch> triSurfSearch(new triSurfaceSearch(triSurf()));
+    autoPtr<triSurface> triSurf(new triSurface(surfMesh()));
+    autoPtr<triSurfaceSearch> triSurfSearch(new triSurfaceSearch(triSurf()));
 
-	Info<< "Generating lambda based on " << stlName << nl << endl;
+    Info<< "Generating lambda based on " << stlName << nl << endl;
 
-	// Initialize STL model and generate lambda
-	if (geomModel == "convex")
-	{
-		convexBody model
-		(
-			mesh,
-			thrSurf,
-			intSpan,
-			sdBasedLambda,
-			surfMesh,
-			triSurfSearch
-		);
-		model.generateLambda(lambda);
-	}
-	else if (geomModel == "nonConvex")
-	{
-		nonConvexBody model
-		(
-			mesh,
-			thrSurf,
-			intSpan,
-			sdBasedLambda,
-			surfMesh,
-			triSurfSearch
-		);
-		model.generateLambda(lambda);
-	}
-	else
-	{
-		Info<< "geomModel " << geomModel << " not implemented" << endl;
-	}
+    // Initialize STL model and generate lambda
+    if (geomModel == "convex")
+    {
+        convexBody model
+        (
+            mesh,
+            thrSurf,
+            intSpan,
+            sdBasedLambda,
+            surfMesh,
+            triSurfSearch
+        );
+        model.generateLambda(lambda);
+    }
+    else if (geomModel == "nonConvex")
+    {
+        nonConvexBody model
+        (
+            mesh,
+            thrSurf,
+            intSpan,
+            sdBasedLambda,
+            surfMesh,
+            triSurfSearch
+        );
+        model.generateLambda(lambda);
+    }
+    else
+    {
+        Info<< "geomModel " << geomModel << " not implemented" << endl;
+    }
 
 
-	Info<< nl << "Writing lambda" << nl << endl;
+    Info<< nl << "Writing lambda" << nl << endl;
 
-	// Write lambda field
-	lambda.write();
+    // Write lambda field
+    lambda.write();
 
     Info<< "Finished generating in = "
         << runTime.elapsedCpuTime() << " s." << endl;
 
-	Info<< "End" << nl << endl;
+    Info<< "End" << nl << endl;
 
     return 0;
 }
