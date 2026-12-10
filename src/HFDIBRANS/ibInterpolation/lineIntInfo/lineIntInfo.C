@@ -311,12 +311,12 @@ lineIntInfo::lineIntInfo
     bool correctIntPoints
 )
 :
-mesh_(mesh),
-ibMesh_(ibMesh),
-ibCells_(ibCells),
-ibPoints_(ibPoints),
-ibNormals_(ibNormals),
-correctIntPoints_(correctIntPoints)
+    mesh_(mesh),
+    ibMesh_(ibMesh),
+    ibCells_(ibCells),
+    ibPoints_(ibPoints),
+    ibNormals_(ibNormals),
+    correctIntPoints_(correctIntPoints)
 {}
 
 
