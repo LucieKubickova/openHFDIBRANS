@@ -35,6 +35,10 @@ Contributors
 #include "ibCutCell.H"
 #include "ListOps.H"
 
+#include "HFDIBDebug.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
@@ -497,8 +501,8 @@ scalar ibCutCell::yOrthoEst()
     {
         const face& f = mesh_.faces()[inCell_[facei]];
 
-        point   fC(f.centre(mesh_.points()));
-        vector  fN(f.normal(mesh_.points()));
+        point fC(f.centre(mesh_.points()));
+        vector fN(f.normal(mesh_.points()));
 
         // Flip normals if required
         if ((fN & (fC - CIn_)) < -SMALL)
@@ -512,7 +516,7 @@ scalar ibCutCell::yOrthoEst()
         if (dotC > dotMax)
         {
             dotMax = dotC;
-            yO     = d;
+            yO = d;
         }
     }
 
@@ -522,7 +526,8 @@ scalar ibCutCell::yOrthoEst()
     // If it fails, use the costly value
     if (yO*(-0.5) < SMALL)
     {
-        Info<< "Failsafe to yOrtho" << endl;
+        HFDIBDebugIn(HFDIBDebug::CUTCELL)
+            << "Failsafe to yOrtho in cell" << endl;
         yO = yOrtho()*(-2.0);
     };
 
