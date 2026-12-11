@@ -34,6 +34,8 @@ Contributors
 #include "pointFields.H"
 #include "processorPolyPatch.H"
 
+#include "HFDIBDebug.H"
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 using namespace Foam;
@@ -90,8 +92,9 @@ void stlModel::classifyCell
             }
             else
             {
-                Info<< "Missed the closest point from cell "
-                    << cellI << " to STL body"  << endl;
+                HFDIBDebugIn(HFDIBDebug::GEOM)
+                    << "Missed the closest point from cell "
+                    << cellI << " to STL body" << endl;
             }
 
             const scalar cellSize = Foam::pow(mesh_.V()[cellI], 0.333);

@@ -43,6 +43,7 @@ Contributors
 
 #include "kinematicHFDIBMomentumTransportModel.H"
 #include "openHFDIBRANS.H"
+#include "HFDIBDebug.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -103,6 +104,9 @@ int main(int argc, char *argv[])
         turbulence->correct(HFDIBRANS);
 
         runTime.write();
+
+        // Write debug info
+        HFDIBDebug::flush(runTime);
 
         Info<< "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
             << "  ClockTime = " << runTime.elapsedClockTime() << " s"

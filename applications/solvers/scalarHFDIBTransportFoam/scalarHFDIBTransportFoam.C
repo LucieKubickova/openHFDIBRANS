@@ -34,6 +34,7 @@ Description
 #include "fvOptions.H"
 
 #include "openHFDIBRANS.H"
+#include "HFDIBDebug.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -130,6 +131,9 @@ int main(int argc, char *argv[])
         }
 
         runTime.write();
+
+        // Write to debug info
+        HFDIBDebug::flush(runTime);
     }
 
     Info<< "End\n" << endl;
