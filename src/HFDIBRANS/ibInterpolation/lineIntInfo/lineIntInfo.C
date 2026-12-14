@@ -308,7 +308,8 @@ lineIntInfo::lineIntInfo
     List<label> ibCells,
     List<point> ibPoints,
     List<vector> ibNormals,
-    bool correctIntPoints
+    bool correctIntPoints,
+    scalar intDistRelax
 )
 :
     mesh_(mesh),
@@ -316,7 +317,8 @@ lineIntInfo::lineIntInfo
     ibCells_(ibCells),
     ibPoints_(ibPoints),
     ibNormals_(ibNormals),
-    correctIntPoints_(correctIntPoints)
+    correctIntPoints_(correctIntPoints),
+    intDistRelax_(intDistRelax)
 {}
 
 
@@ -398,8 +400,15 @@ void lineIntInfo::setIntpInfo
                         cIntPoint.iCell_,
                         ibNormalsToSolve[proci][iInfo]
                     );
-                intDist /= 4.0;
+                intDist *= intDistRelax_;
 
+                // if cell center as first point if surf point outside
+                if (!ibMesh_.pointInCell(cPoint, cIntPoint.iCell_) and i == 0)
+                {
+                    cPoint = mesh_.C()[cIntPoint.iCell_];
+                }
+
+                // find new interpolation point
                 do {
                     cPoint += ibNormalsToSolve[proci][iInfo]*intDist;
                 } while (ibMesh_.pointInCell(cPoint, cIntPoint.iCell_));

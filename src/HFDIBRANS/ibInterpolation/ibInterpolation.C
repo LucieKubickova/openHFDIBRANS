@@ -174,6 +174,8 @@ ibInterpolation::ibInterpolation
         HFDIBDEMDict_.lookupOrDefault<bool>("correctIntPoints", false);
     yFromCutEdges_ = // LK: experimental
         HFDIBDEMDict_.lookupOrDefault<bool>("yFromCutEdges", false);
+    intDistRelax_ =
+        HFDIBDEMDict_.lookupOrDefault<scalar>("intDistRelax", 0.5);
 
     // Read fvSchemes
     HFDIBInnerSchemes_ =
@@ -339,7 +341,8 @@ void ibInterpolation::calculateInterpolationPoints()
             bCells,
             bPoints,
             bNormals,
-            correctIntPoints_
+            correctIntPoints_,
+            intDistRelax_
         )
     );
 
@@ -405,7 +408,8 @@ void ibInterpolation::calculateInterpolationPoints()
             sCells,
             sPoints,
             sNormals,
-            correctIntPoints_
+            correctIntPoints_,
+            intDistRelax_
         )
     );
 

@@ -114,6 +114,7 @@ private:
         bool correctIntPoints_;
         //~ word surfAreaType_;
         bool yFromCutEdges_; // LK: experimental
+        scalar intDistRelax_;
 
         // saves
         volScalarField iProci_;

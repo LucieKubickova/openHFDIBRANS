@@ -108,7 +108,12 @@ protected:
         List<label> ibCells_;
         List<point> ibPoints_;
         List<vector> ibNormals_;
+
+        // flags
         bool correctIntPoints_;
+
+        // parameters
+        scalar intDistRelax_;
 
 
 public:
