@@ -1,4 +1,5 @@
 SOLIDS4FOAM_ROOT := ../../../../solids4foamOld
+/* SOLIDS4FOAM_ROOT := ../../../../../solids4foam */
 
 sinclude $(SOLIDS4FOAM_ROOT)/etc/wmake-options
 sinclude $(SOLIDS4FOAM_ROOT)/../etc/wmake-options
