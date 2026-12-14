@@ -98,7 +98,6 @@ private:
 
         // options
         word boundarySearch_;
-        //~ word stlName_;
         bool excludeWalls_;
         word excludePatch_;
         bool readSurfNorm_;
@@ -106,13 +105,9 @@ private:
         bool totalYOrthoAve_;
         scalar aveCoeff_;
         label nAveYOrtho_;
-        //~ bool averageV_;
-        //~ bool readL_;
-        //~ scalar valueL_;
         scalar innerThres_; // LK: experimental
         bool sdBasedLambda_;
         bool correctIntPoints_;
-        //~ word surfAreaType_;
         bool yFromCutEdges_; // LK: experimental
         scalar intDistRelax_;
 

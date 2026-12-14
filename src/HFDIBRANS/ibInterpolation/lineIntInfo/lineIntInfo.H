@@ -128,7 +128,8 @@ public:
             List<label> ibCells,
             List<point> ibPoints,
             List<vector> ibNormals,
-            bool correctIntPoints
+            bool correctIntPoints,
+            scalar intDistRelax
         );
 
     //- Destructor
