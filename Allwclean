@@ -20,6 +20,12 @@ cd $cwd/applications/solvers/scalarHFDIBTransportFoam
 cd $cwd/applications/solvers/buoyantBoussinesqSimpleHFDIBRANSFoam
 ./Allwclean
 
+cd $cwd/applications/solvers/chtMultiRegionBuoyantBoussinesqSimpleFoam
+./Allwclean
+
+cd $cwd/applications/solvers/solids4CustomMultiRegionFoam
+./Allwclean
+
 cd $cwd/applications/utilities/calculateWallShearStress
 ./Allwclean
 
@@ -27,6 +33,9 @@ cd $cwd/applications/utilities/calculateForceCoeffs
 ./Allwclean
 
 cd $cwd/applications/utilities/generateLambda
+./Allwclean
+
+cd $cwd/applications/utilities/combineLambda
 ./Allwclean
 
 cd $cwd/applications/utilities/createLambdaBoundary
