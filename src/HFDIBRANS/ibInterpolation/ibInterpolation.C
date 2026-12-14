@@ -6,39 +6,43 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
-
-InNamspace
-    Foam
-
-Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #include "ibInterpolation.H"
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 using namespace Foam;
 
-//---------------------------------------------------------------------------//
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+autoPtr<ibScheme> ibInterpolation::chosenInterpFunc(word name)
+{
+    return ibScheme::New(name);
+}
+
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
 ibInterpolation::ibInterpolation
 (
     const fvMesh& mesh,
@@ -50,136 +54,150 @@ ibInterpolation::ibInterpolation
     labelField& isBoundaryCell
 )
 :
-mesh_(mesh),
-ibMesh_(ibMesh),
-body_(body),
-surfNorm_
-(
-    IOobject
+    mesh_(mesh),
+    ibMesh_(ibMesh),
+    body_(body),
+    surfNorm_
     (
-        "surfNorm",
-        mesh_.time().timeName(),
+        IOobject
+        (
+            "surfNorm",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        ),
         mesh_,
-        IOobject::READ_IF_PRESENT,
-        IOobject::AUTO_WRITE
+        dimensionedVector("zero", dimless, vector::zero)
     ),
-    mesh_,
-    dimensionedVector("zero", dimless, vector::zero)
-),
-iProci_
-(
-    IOobject
+    iProci_
     (
-        "iProci",
-        mesh_.time().timeName(),
+        IOobject
+        (
+            "iProci",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
         mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
+        dimensionedScalar("zero", dimless, -1.0)
     ),
-    mesh_,
-    dimensionedScalar("zero", dimless, -1.0)
-),
-sigmai_
-(
-    IOobject
+    sigmai_
     (
-        "sigmai",
-        mesh_.time().timeName(),
+        IOobject
+        (
+            "sigmai",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
         mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
+        dimensionedScalar("zero", dimless, -1.0)
     ),
-    mesh_,
-    dimensionedScalar("zero", dimless, -1.0)
-),
-yOrthoi_
-(
-    IOobject
+    yOrthoi_
     (
-        "yOrthoi",
-        mesh_.time().timeName(),
+        IOobject
+        (
+            "yOrthoi",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
         mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
+        dimensionedScalar("zero", dimless, -1.0)
     ),
-    mesh_,
-    dimensionedScalar("zero", dimless, -1.0)
-),
-yEffi_
-(
-    IOobject
+    yEffi_
     (
-        "yEffi",
-        mesh_.time().timeName(),
+        IOobject
+        (
+            "yEffi",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
         mesh_,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
+        dimensionedScalar("zero", dimless, -1.0)
     ),
-    mesh_,
-    dimensionedScalar("zero", dimless, -1.0)
-),
-boundaryCells_(boundaryCells),
-surfaceCells_(surfaceCells),
-internalCells_(internalCells),
-isBoundaryCell_(isBoundaryCell),
-HFDIBDEMDict_
-(
-    IOobject
+    boundaryCells_(boundaryCells),
+    surfaceCells_(surfaceCells),
+    internalCells_(internalCells),
+    isBoundaryCell_(isBoundaryCell),
+    HFDIBDEMDict_
     (
-        "HFDIBDEMDict",
-        "constant",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
+        IOobject
+        (
+            "HFDIBDEMDict",
+            "constant",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
+    ),
+    fvSchemes_
+    (
+        IOobject
+        (
+            "fvSchemes",
+            "system",
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE
+        )
     )
-),
-fvSchemes_
-(
-    IOobject
-    (
-        "fvSchemes",
-        "system",
-        mesh_,
-        IOobject::MUST_READ,
-        IOobject::NO_WRITE
-    )
-)
 {
-	// read HFDIBDEM dictionary
-    boundarySearch_ = HFDIBDEMDict_.lookupOrDefault<word>("boundarySearch", "face");
-    excludeWalls_ = HFDIBDEMDict_.lookupOrDefault<bool>("excludeWalls", false);
-    excludePatch_ = HFDIBDEMDict_.lookupOrDefault<word>("excludePatch", "none");
-    readSurfNorm_ = HFDIBDEMDict_.lookupOrDefault<bool>("readSurfaceNormal", false);
+    // Read HFDIBDEM dictionary
+    boundarySearch_ =
+        HFDIBDEMDict_.lookupOrDefault<word>("boundarySearch", "face");
+    excludeWalls_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("excludeWalls", false);
+    excludePatch_ =
+        HFDIBDEMDict_.lookupOrDefault<word>("excludePatch", "none");
+    readSurfNorm_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("readSurfaceNormal", false);
     aveYOrtho_ = HFDIBDEMDict_.lookupOrDefault<bool>("averageYOrtho", false);
-    totalYOrthoAve_ = HFDIBDEMDict_.lookupOrDefault<bool>("totalYOrthoAverage", false);
+    totalYOrthoAve_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("totalYOrthoAverage", false);
     intSpan_ = readScalar(HFDIBDEMDict_.lookup("interfaceSpan"));
     thrSurf_ = readScalar(HFDIBDEMDict_.lookup("surfaceThreshold"));
     aveCoeff_ = HFDIBDEMDict_.lookupOrDefault<scalar>("averagingCoeff", 1.0);
-    nAveYOrtho_ = HFDIBDEMDict_.lookupOrDefault<label>("nAveragingYOrtho", 1.0);
-    innerThres_ = HFDIBDEMDict_.lookupOrDefault<scalar>("innerThreshold", 0.5); // LK: experimental
-    sdBasedLambda_ = HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", true);
-    correctIntPoints_ = HFDIBDEMDict_.lookupOrDefault<bool>("correctIntPoints", false);
-    yFromCutEdges_ = HFDIBDEMDict_.lookupOrDefault<bool>("yFromCutEdges", false); // LK: experimental
+    nAveYOrtho_ =
+        HFDIBDEMDict_.lookupOrDefault<label>("nAveragingYOrtho", 1.0);
+    innerThres_ = // LK: experimental
+        HFDIBDEMDict_.lookupOrDefault<scalar>("innerThreshold", 0.5);
+    sdBasedLambda_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("sdBasedLambda", true);
+    correctIntPoints_ =
+        HFDIBDEMDict_.lookupOrDefault<bool>("correctIntPoints", false);
+    yFromCutEdges_ = // LK: experimental
+        HFDIBDEMDict_.lookupOrDefault<bool>("yFromCutEdges", false);
+    intDistRelax_ =
+        HFDIBDEMDict_.lookupOrDefault<scalar>("intDistRelax", 0.5);
 
-    // read fvSchemes
-    HFDIBInnerSchemes_ = fvSchemes_.subDict("HFDIBSchemes").subDict("innerSchemes");
+    // Read fvSchemes
+    HFDIBInnerSchemes_ =
+        fvSchemes_.subDict("HFDIBSchemes").subDict("innerSchemes");
 
-    // calculate surface normals
+    // Calculate surface normals
     calculateSurfNorm();
 
-    // prepare label field
+    // Prepare label field
     isBoundaryCell_.setSize(mesh_.C().size());
 }
 
-//---------------------------------------------------------------------------//
-ibInterpolation::~ibInterpolation()
-{
-}
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::calculateInterpolationPoints
-(
-)
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+ibInterpolation::~ibInterpolation()
+{}
+
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+void ibInterpolation::calculateInterpolationPoints()
 {
     // prepare cell centers for acces to neighbors across processor boundary
     // Note (LK): may be redundant
@@ -234,33 +252,51 @@ void ibInterpolation::calculateInterpolationPoints
                 {
                     forAll(mesh_.boundaryMesh(), patchI)
                     {
-                        if (isA<processorPolyPatch>(mesh_.boundaryMesh()[patchI]))
+                        if
+                        (
+                            isA<processorPolyPatch>
+                            (
+                                mesh_.boundaryMesh()[patchI]
+                            )
+                        )
                         {
                             const processorPolyPatch& procPatch
-                                = refCast<const processorPolyPatch>(mesh_.boundaryMesh()[patchI]);
+                                = refCast<const processorPolyPatch>
+                                  (
+                                      mesh_.boundaryMesh()[patchI]
+                                  );
 
                             // get the neighboring processor id
-                            label sProc = (Pstream::myProcNo() == procPatch.myProcNo())
-                                ? procPatch.neighbProcNo() : procPatch.myProcNo();
+                            label sProc =
+                                (Pstream::myProcNo() == procPatch.myProcNo())
+                                ? procPatch.neighbProcNo()
+                                : procPatch.myProcNo();
 
                             if (sProc == iProc)
                             {
                                 // access neighbor processor patch
-                                const tmp<vectorField> tsurfNormN(surfNorm_.boundaryField()[patchI].patchNeighbourField());
-                                const tmp<vectorField> tcellCenterN(cellCenters.boundaryField()[patchI].patchNeighbourField());
+                                const tmp<vectorField> tsurfNormN
+                                (
+                                    surfNorm_.boundaryField()[patchI].patchNeighbourField()
+                                );
+                                const tmp<vectorField> tcellCenterN
+                                (
+                                    cellCenters.boundaryField()[patchI].patchNeighbourField()
+                                );
                                 const vectorField& surfNormN = tsurfNormN();
-                                const vectorField& cellCenterN = tcellCenterN();
+                                const vectorField& cellCenterN =
+                                    tcellCenterN();
 
                                 // calc data
                                 surfPoint = cellCenterN[iFace];
-                                sigma = boundaryCells_[Pstream::myProcNo()][bCell].sigma_;
+                                sigma =
+                                    boundaryCells_[Pstream::myProcNo()][bCell].sigma_;
                                 surfNormToSend = surfNormN[iFace];
                                 surfPoint += surfNormN[iFace]*sigma;
                             }
                         }
                     }
                 }
-
                 else
                 {
                     surfPoint = mesh_.C()[inCellI];
@@ -283,7 +319,8 @@ void ibInterpolation::calculateInterpolationPoints
 
         else
         {
-            // Note (LK): data calculated in boundary dist calculation from stl file
+            // Note (LK): data calculated in boundary dist
+            // calculation from stl file
             surfPoint = boundaryCells_[Pstream::myProcNo()][bCell].sPoint_;
             surfNormToSend = boundaryCells_[Pstream::myProcNo()][bCell].sNorm_;
         }
@@ -295,7 +332,19 @@ void ibInterpolation::calculateInterpolationPoints
     }
 
     // initialize interpolation class
-    lineIntInfoBoundary_.reset(new lineIntInfo(mesh_, ibMesh_, bCells, bPoints, bNormals, correctIntPoints_));
+    lineIntInfoBoundary_.reset
+    (
+        new lineIntInfo
+        (
+            mesh_,
+            ibMesh_,
+            bCells,
+            bPoints,
+            bNormals,
+            correctIntPoints_,
+            intDistRelax_
+        )
+    );
 
     // find interpolation points
     lineIntInfoBoundary_->setIntpInfo();
@@ -303,19 +352,26 @@ void ibInterpolation::calculateInterpolationPoints
     // assign back to known structures
     forAll(boundaryCells_[Pstream::myProcNo()], bCell)
     {
-        List<intPoint>& intPoints = lineIntInfoBoundary_->getIntPoints()[bCell];
+        List<intPoint>& intPoints =
+            lineIntInfoBoundary_->getIntPoints()[bCell];
         if (intPoints[1].iProc_ != -1)
         {
-            boundaryCells_[Pstream::myProcNo()][bCell].fPoint1_ = intPoints[1].iPoint_;
-            boundaryCells_[Pstream::myProcNo()][bCell].fCell1_ = intPoints[1].iCell_; 
-            boundaryCells_[Pstream::myProcNo()][bCell].fProc1_ = intPoints[1].iProc_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fPoint1_ =
+                intPoints[1].iPoint_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fCell1_ =
+                intPoints[1].iCell_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fProc1_ =
+                intPoints[1].iProc_;
         }
 
         if (intPoints[2].iProc_ != -1)
         {
-            boundaryCells_[Pstream::myProcNo()][bCell].fPoint2_ = intPoints[2].iPoint_;
-            boundaryCells_[Pstream::myProcNo()][bCell].fCell2_ = intPoints[2].iCell_; 
-            boundaryCells_[Pstream::myProcNo()][bCell].fProc2_ = intPoints[2].iProc_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fPoint2_ =
+                intPoints[2].iPoint_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fCell2_ =
+                intPoints[2].iCell_;
+            boundaryCells_[Pstream::myProcNo()][bCell].fProc2_ =
+                intPoints[2].iProc_;
         }
     }
 
@@ -343,16 +399,28 @@ void ibInterpolation::calculateInterpolationPoints
     }
 
     // initialize interpolation class
-    lineIntInfoSurface_.reset(new lineIntInfo(mesh_, ibMesh_, sCells, sPoints, sNormals, correctIntPoints_));
+    lineIntInfoSurface_.reset
+    (
+        new lineIntInfo
+        (
+            mesh_,
+            ibMesh_,
+            sCells,
+            sPoints,
+            sNormals,
+            correctIntPoints_,
+            intDistRelax_
+        )
+    );
 
     // find interpolation points
     lineIntInfoSurface_->setIntpInfo();
 }
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::findBoundaryCells
-(
-)
+
+// ------------------------------------------------------------------------- //
+
+void ibInterpolation::findBoundaryCells()
 {
     // preparation
     boundaryCell bCellToAdd;
@@ -369,13 +437,29 @@ void ibInterpolation::findBoundaryCells
 
         if (body_[cellI] < 0.5 && body_[cellI] >= thrSurf_)
         {
-            findNeighborInBody(cellI, thrSurf_, iCell, iFace, iProc, isBoundary);
+            findNeighborInBody
+            (
+                cellI,
+                thrSurf_,
+                iCell,
+                iFace,
+                iProc,
+                isBoundary
+            );
             isBoundary = true; // Note (LK): should be always true
         }
 
         else if (body_[cellI] < thrSurf_)
         {
-            findNeighborInBody(cellI, innerThres_, iCell, iFace, iProc, isBoundary);
+            findNeighborInBody
+            (
+                cellI,
+                innerThres_,
+                iCell,
+                iFace,
+                iProc,
+                isBoundary
+            );
         }
 
         // check whether the cell is adjecent to a regular wall
@@ -425,7 +509,7 @@ void ibInterpolation::findBoundaryCells
     PstreamBuffers pBufsIFaces(Pstream::commsTypes::nonBlocking);
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendIFaces(proci, pBufsIFaces);
             sendIFaces << iFacesToSync[proci];
@@ -433,7 +517,7 @@ void ibInterpolation::findBoundaryCells
     }
 
     pBufsIFaces.finishedSends();
-    
+
     // recieve
     List<DynamicList<label>> iCellsToRetr(Pstream::nProcs());
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
@@ -449,22 +533,28 @@ void ibInterpolation::findBoundaryCells
                 // get the cell label
                 label faceI = recIFaces[rFace]; // local face labels
 
-                // find the respective cell 
+                // find the respective cell
                 forAll(mesh_.boundaryMesh(), patchI)
                 {
                     if (isA<processorPolyPatch>(mesh_.boundaryMesh()[patchI]))
                     {
                         const processorPolyPatch& procPatch
-                            = refCast<const processorPolyPatch>(mesh_.boundaryMesh()[patchI]);
+                            = refCast<const processorPolyPatch>
+                              (
+                                  mesh_.boundaryMesh()[patchI]
+                              );
 
                         // get the neighboring processor id
-                        label sProc = (Pstream::myProcNo() == procPatch.myProcNo())
-                            ? procPatch.neighbProcNo() : procPatch.myProcNo();
+                        label sProc =
+                            (Pstream::myProcNo() == procPatch.myProcNo())
+                            ? procPatch.neighbProcNo()
+                            : procPatch.myProcNo();
 
                         if (sProc == proci)
                         {
                             // get the cell label
-                            label rCellI = mesh_.boundaryMesh()[patchI].faceCells()[faceI];
+                            label rCellI =
+                                mesh_.boundaryMesh()[patchI].faceCells()[faceI];
                             iCellsToRetr[proci].append(rCellI);
                         }
                     }
@@ -482,7 +572,7 @@ void ibInterpolation::findBoundaryCells
             sendICells << iCellsToRetr[proci];
         }
     }
-    
+
     pBufsIFaces.finishedSends();
 
     List<DynamicList<label>> iCellsCmpl(Pstream::nProcs());
@@ -535,10 +625,10 @@ void ibInterpolation::findBoundaryCells
     }
 }
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::findSurfaceCells
-(
-)
+
+// ------------------------------------------------------------------------- //
+
+void ibInterpolation::findSurfaceCells()
 {
     // loop over all cells
     forAll(body_, cellI)
@@ -562,7 +652,9 @@ void ibInterpolation::findSurfaceCells
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::findNeighborInBody
 (
     label& cellI,
@@ -576,12 +668,13 @@ void ibInterpolation::findNeighborInBody
     // search
     if (boundarySearch_ == "vertex")
     {
-        if (Pstream::nProcs() == 1) // Note (LK): not really working single core version, gonna be removed
+        // Note (LK): not really working single core version, gonna be removed
+        if (Pstream::nProcs() == 1)
         {
             forAll(mesh_.cellPoints()[cellI], pID) // vertex neighbours
             {
                 label pointI = mesh_.cellPoints()[cellI][pID];
-    
+
                 forAll(mesh_.pointCells()[pointI], cI)
                 {
                     if (body_[mesh_.pointCells()[pointI][cI]] >= threshold)
@@ -593,14 +686,14 @@ void ibInterpolation::findNeighborInBody
                 }
             }
         }
-
         else
         {
             // Note (LK): should be fixed later
-            FatalError << "Boundary cell search " << boundarySearch_ << " not implemented in parallel" << exit(FatalError);
+            FatalError
+                << "Boundary cell search " << boundarySearch_
+                << " not implemented in parallel" << exit(FatalError);
         }
     }
-
     else if (boundarySearch_ == "edge")
     {
         // get the best face, edge and vertex
@@ -612,31 +705,31 @@ void ibInterpolation::findNeighborInBody
 
         label faceNI(-1);
         label edgeNI(-1);
-    
+
         // check for non-internal cells
         if (!mesh_.isInternalFace(faceI))
         {
             //~ // get the patch the face belongs to
             //~ label facePatchI(mesh_.boundaryMesh().whichPatch(faceI));
             //~ const polyPatch& cPatch = mesh_.boundaryMesh()[facePatchI];
-    
+
             //~ // check if it is a processor boundary
             //~ if (cPatch.type() == "processor")
             //~ {
                 //~ // get the processor patch
                 //~ const processorPolyPatch& procPatch
                     //~ = refCast<const processorPolyPatch>(cPatch);
-    
+
                 //~ // get the neighboring processor id
                 //~ label sProc = (Pstream::myProcNo() == procPatch.myProcNo())
                     //~ ? procPatch.neighbProcNo() : procPatch.myProcNo();
-    
+
                 //~ // access neighbor processor patch
                 //~ const scalarField& bodyN = body_.boundaryField()[facePatchI].patchNeighbourField();
-    
+
                 //~ // get local face value
                 //~ label localI = cPatch.whichFace(faceI);
-    
+
                 //~ // acces neighbor value
                 //~ if (bodyN[localI] >= threshold)
                 //~ {
@@ -646,7 +739,6 @@ void ibInterpolation::findNeighborInBody
                 //~ }
             //~ }
         }
-    
         else
         {
             // get the face neighbor
@@ -682,7 +774,7 @@ void ibInterpolation::findNeighborInBody
                     break;
                 }
             }
-    
+
             // check lambda field
             // LK: needs check if edgeNI found
             // LK: needs check which more in dir
@@ -702,43 +794,49 @@ void ibInterpolation::findNeighborInBody
         }
 
         // Note (LK): should be fixed later
-        FatalError << "Boundary cell search " << boundarySearch_ << " not finished" << exit(FatalError);
+        FatalError
+            << "Boundary cell search " << boundarySearch_
+            << " not finished" << exit(FatalError);
     }
-    
+
     else if (boundarySearch_ == "face")
     {
         // get labels
         // Note (LK): surf norm should be from STL file if stated
         vector dir = -1*surfNorm_[cellI];
-        label prevFaceInDir = -1; // Note (LK): -1 means no previous face in dir was looked for
+        // Note (LK): -1 means no previous face in dir was looked for
+        label prevFaceInDir = -1;
         label faceI = ibMesh_.getFaceInDir(cellI, dir, prevFaceInDir);
         label nI(-1);
-    
+
         // check for non-internal cells
         if (!mesh_.isInternalFace(faceI))
         {
             // get the patch the face belongs to
             label facePatchI(mesh_.boundaryMesh().whichPatch(faceI));
             const polyPatch& cPatch = mesh_.boundaryMesh()[facePatchI];
-    
+
             // check if it is a processor boundary
             if (cPatch.type() == "processor")
             {
                 // get the processor patch
                 const processorPolyPatch& procPatch
                     = refCast<const processorPolyPatch>(cPatch);
-    
+
                 // get the neighboring processor id
                 label sProc = (Pstream::myProcNo() == procPatch.myProcNo())
                     ? procPatch.neighbProcNo() : procPatch.myProcNo();
-    
+
                 // access neighbor processor patch
-                const tmp<scalarField> tbodyN(body_.boundaryField()[facePatchI].patchNeighbourField());
+                const tmp<scalarField> tbodyN
+                (
+                    body_.boundaryField()[facePatchI].patchNeighbourField()
+                );
                 const scalarField& bodyN = tbodyN();
-    
+
                 // get local face value
                 label localI = cPatch.whichFace(faceI);
-    
+
                 // acces neighbor value
                 if (bodyN[localI] >= threshold)
                 {
@@ -748,7 +846,7 @@ void ibInterpolation::findNeighborInBody
                 }
             }
         }
-    
+
         else
         {
             // get the neighbor cell label
@@ -765,14 +863,18 @@ void ibInterpolation::findNeighborInBody
             }
         }
     }
-    
+
     else
     {
-        FatalError << "Boundary cell search " << boundarySearch_ << " not implemented" << exit(FatalError);
+        FatalError
+            << "Boundary cell search " << boundarySearch_
+            << " not implemented" << exit(FatalError);
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::setUpSurface
 (
     volScalarField& surface,
@@ -802,7 +904,9 @@ void ibInterpolation::setUpSurface
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::setLambdaBasedSurface
 (
     volScalarField& surface,
@@ -822,7 +926,9 @@ void ibInterpolation::setLambdaBasedSurface
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::setOnlyInnerSurface
 (
     volScalarField& surface,
@@ -868,7 +974,7 @@ void ibInterpolation::setOnlyInnerSurface
         PstreamBuffers pBufsICells(Pstream::commsTypes::nonBlocking);
         for (label proci = 0; proci < Pstream::nProcs(); proci++)
         {
-            if(proci != Pstream::myProcNo())
+            if (proci != Pstream::myProcNo())
             {
                 UOPstream sendICells(proci, pBufsICells);
                 sendICells << iCellsToSync[proci];
@@ -876,7 +982,7 @@ void ibInterpolation::setOnlyInnerSurface
         }
 
         pBufsICells.finishedSends();
-        
+
         // recieve
         for (label proci = 0; proci < Pstream::nProcs(); proci++)
         {
@@ -899,7 +1005,9 @@ void ibInterpolation::setOnlyInnerSurface
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::setOnlyBoundarySurface
 (
     volScalarField& surface,
@@ -920,7 +1028,9 @@ void ibInterpolation::setOnlyBoundarySurface
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::updateSwitchSurface
 (
     volScalarField& surface,
@@ -947,7 +1057,9 @@ void ibInterpolation::updateSwitchSurface
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::correctSurfaceByNormal
 (
     volSymmTensorField& normSurface,
@@ -979,7 +1091,7 @@ void ibInterpolation::correctSurfaceByNormal
         normSurface[cellI].zz() = mag(surface[cellI]*surfNorm_[cellI].z());
     }
 
-    //~ // correct inner boundary cells 
+    //~ // correct inner boundary cells
     //~ forAll(boundaryCells_[Pstream::myProcNo()], bCell)
     //~ {
         //~ // get the cell label
@@ -1001,10 +1113,10 @@ void ibInterpolation::correctSurfaceByNormal
     //~ }
 }
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::calculateSurfNorm
-(
-)
+
+// ------------------------------------------------------------------------- //
+
+void ibInterpolation::calculateSurfNorm()
 {
     if (readSurfNorm_)
     {
@@ -1022,7 +1134,9 @@ void ibInterpolation::calculateSurfNorm
     surfNorm_ /= (mag(surfNorm_) + SMALL);
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::calculateSurfArea
 (
 )
@@ -1030,7 +1144,9 @@ void ibInterpolation::calculateSurfArea
     // Note (LK): not prepared for parallel
     if (Pstream::nProcs() != 1)
     {
-        FatalError << "Surface area calculation not implemented in parallel" << exit(FatalError);
+        FatalError
+            << "Surface area calculation not implemented in parallel"
+            << exit(FatalError);
     }
 
     // Note (LK): check total area
@@ -1114,7 +1230,12 @@ void ibInterpolation::calculateSurfArea
             else
             {
                 // create cut cell
-                sArea = ibMesh_.createCutCellAndSurface(inCellI, surfNorm, surfPoint);
+                sArea = ibMesh_.createCutCellAndSurface
+                (
+                    inCellI,
+                    surfNorm,
+                    surfPoint
+                );
                 surfArea[inCellI] = sArea;
                 totalArea += sArea;
             }
@@ -1131,7 +1252,12 @@ void ibInterpolation::calculateSurfArea
             else
             {
                 // create cut cell
-                sArea = ibMesh_.createCutCellAndSurface(inCellI, surfNorm, surfPoint);
+                sArea = ibMesh_.createCutCellAndSurface
+                (
+                    inCellI,
+                    surfNorm,
+                    surfPoint
+                );
                 surfArea[inCellI] = sArea;
                 totalArea += sArea;
             }
@@ -1144,13 +1270,17 @@ void ibInterpolation::calculateSurfArea
             {
                 // get face label
                 label faceI = mesh_.cells()[outCellI][fI];
-                
+
                 // get owner and neighbor
                 label owner(mesh_.owner()[faceI]);
                 label neighbor(mesh_.neighbour()[faceI]);
 
                 // check if shared
-                if ((outCellI == owner and inCellI == neighbor) or (outCellI == neighbor and inCellI == owner))
+                if
+                (
+                    (outCellI == owner and inCellI == neighbor)
+                 or (outCellI == neighbor and inCellI == owner)
+                )
                 {
                     sArea = mag(mesh_.Sf()[faceI]);
                     break;
@@ -1168,12 +1298,14 @@ void ibInterpolation::calculateSurfArea
     // Note (LK): check write
     surfArea.write();
 
-    Info << "Total area is:" << endl;
-    Info << "    S = " << totalArea << endl;
-    Info << endl;
+    Info<< "Total area is:" << endl;
+    Info<< "    S = " << totalArea << endl;
+    Info<< endl;
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::calculateBoundaryDist
 (
 )
@@ -1226,7 +1358,8 @@ void ibInterpolation::calculateBoundaryDist
 
             if (sdBasedLambda_)
             {
-                sigma = -1*Foam::atanh(1-2*body_[outCellI])*l/intSpan_; // y < 0 for lambda < 0.5
+                // y < 0 for lambda < 0.5
+                sigma = -1*Foam::atanh(1-2*body_[outCellI])*l/intSpan_;
             }
 
             else if (yFromCutEdges_)
@@ -1246,22 +1379,25 @@ void ibInterpolation::calculateBoundaryDist
 
                 surfNorm_[outCellI] = surfNorm/mag(surfNorm);
 
-                // Note (LK): save to boundary cell, has to be done somewhere centraly
-                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ = surfNorm_[outCellI];
+                // Note (LK): save to boundary cell,
+                // has to be done somewhere centraly
+                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ =
+                    surfNorm_[outCellI];
                 boundaryCells_[Pstream::myProcNo()][bCell].sPoint_ = surfPoint;
             }
 
             else
             {
-                scalar intDist = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
+                scalar intDist =
+                    ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
                 vector surfPoint = vector::zero;
                 vector surfNorm = vector::zero;
-                
+
                 ibMesh_.getClosestPointAndNormal(
                     mesh_.C()[outCellI],
                     intDist*2*vector::one,
                     surfPoint,
-                    surfNorm 
+                    surfNorm
                 );
                 surfNorm /= mag(surfNorm);
 
@@ -1275,8 +1411,10 @@ void ibInterpolation::calculateBoundaryDist
                 sigma = -1*mag(surfPoint - mesh_.C()[outCellI]);
                 surfNorm_[outCellI] = surfNorm/mag(surfNorm);
 
-                // Note (LK): save to boundary cell, has to be done somewhere centraly
-                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ = surfNorm_[outCellI];
+                // Note (LK): save to boundary cell,
+                // has to be done somewhere centraly
+                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ =
+                    surfNorm_[outCellI];
                 boundaryCells_[Pstream::myProcNo()][bCell].sPoint_ = surfPoint;
             }
 
@@ -1287,7 +1425,6 @@ void ibInterpolation::calculateBoundaryDist
             l = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
             yEff = 0.5*(yOrtho + l*0.5);
         }
-
         // if inner cell is intersected
         else if (Pstream::myProcNo() == iProc)
         {
@@ -1295,12 +1432,14 @@ void ibInterpolation::calculateBoundaryDist
             {
                 l = ibMesh_.getCellSize(inCellI, surfNorm_[inCellI]);
                 surfPoint = mesh_.C()[inCellI];
-                sigma = -1*Foam::atanh(1-2*body_[inCellI])*l/intSpan_; // y > 0 for lambda > 0.5
+                // y > 0 for lambda > 0.5
+                sigma = -1*Foam::atanh(1-2*body_[inCellI])*l/intSpan_;
                 surfPoint += surfNorm_[inCellI]*sigma;
-                yOrtho = surfNorm_[inCellI] & (mesh_.C()[outCellI] - surfPoint); // standard approach
+                // standard approach
+                yOrtho =
+                    surfNorm_[inCellI] & (mesh_.C()[outCellI] - surfPoint);
                 yEff = 0.5*(yOrtho + l*0.5);
             }
-
             else if (body_[inCellI] < 1.0 - thrSurf_ and yFromCutEdges_)
             {
                 vector surfNorm(vector::zero);
@@ -1316,12 +1455,15 @@ void ibInterpolation::calculateBoundaryDist
 
                 sigma = mag(surfPoint - mesh_.C()[inCellI]);
                 surfNorm_[inCellI] = surfNorm/mag(surfNorm);
-                yOrtho = surfNorm_[inCellI] & (mesh_.C()[outCellI] - surfPoint); // standard approach
+                yOrtho = // standard approach
+                    surfNorm_[inCellI] & (mesh_.C()[outCellI] - surfPoint);
                 l = ibMesh_.getCellSize(outCellI, surfNorm_[inCellI]);
                 yEff = 0.5*(yOrtho + l*0.5);
 
-                // Note (LK): save to boundary cell, has to be done somewhere centraly
-                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ = surfNorm_[inCellI];
+                // Note (LK): save to boundary cell,
+                // has to be done somewhere centraly
+                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ =
+                    surfNorm_[inCellI];
                 boundaryCells_[Pstream::myProcNo()][bCell].sPoint_ = surfPoint;
             }
 
@@ -1334,7 +1476,11 @@ void ibInterpolation::calculateBoundaryDist
                 {
                     forAll(mesh_.cellPoints()[outCellI], oI)
                     {
-                        if (mesh_.cellPoints()[inCellI][iI] == mesh_.cellPoints()[outCellI][oI])
+                        if
+                        (
+                            mesh_.cellPoints()[inCellI][iI]
+                         == mesh_.cellPoints()[outCellI][oI]
+                        )
                         {
                             sharedVers.append(mesh_.cellPoints()[inCellI][iI]);
                         }
@@ -1349,7 +1495,8 @@ void ibInterpolation::calculateBoundaryDist
                 }
                 center /= sharedVers.size();
 
-                // compute ds as a distance from the cell center to the averaged vertex
+                // compute ds as a distance from the cell center
+                // to the averaged vertex
                 sigma = mag(mesh_.C()[inCellI] - center);
                 yOrtho = mag(mesh_.C()[outCellI] - center);
                 yEff = yOrtho;
@@ -1357,7 +1504,8 @@ void ibInterpolation::calculateBoundaryDist
 
             else
             {
-                scalar intDist = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
+                scalar intDist =
+                    ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
                 vector surfPoint = vector::zero;
                 vector surfNorm = vector::zero;
 
@@ -1365,7 +1513,7 @@ void ibInterpolation::calculateBoundaryDist
                     mesh_.C()[outCellI],
                     intDist*2*vector::one,
                     surfPoint,
-                    surfNorm 
+                    surfNorm
                 );
                 surfNorm /= mag(surfNorm);
 
@@ -1376,12 +1524,15 @@ void ibInterpolation::calculateBoundaryDist
                     surfNorm *= -1;
                 }
 
-                sigma = mag(surfPoint - mesh_.C()[inCellI]); // LK: not really true
+                // LK: not really true
+                sigma = mag(surfPoint - mesh_.C()[inCellI]);
                 yOrtho = mag(surfPoint - mesh_.C()[outCellI]);
                 surfNorm_[outCellI] = surfNorm/mag(surfNorm);
 
-                // Note (LK): save to boundary cell, has to be done somewhere centraly
-                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ = surfNorm_[outCellI];
+                // Note (LK): save to boundary cell,
+                // has to be done somewhere centraly
+                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ =
+                    surfNorm_[outCellI];
                 boundaryCells_[Pstream::myProcNo()][bCell].sPoint_ = surfPoint;
 
                 l = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
@@ -1402,15 +1553,26 @@ void ibInterpolation::calculateBoundaryDist
                             = refCast<const processorPolyPatch>(cPatch);
 
                         // get the neighboring processor id
-                        label sProc = (Pstream::myProcNo() == procPatch.myProcNo())
-                            ? procPatch.neighbProcNo() : procPatch.myProcNo();
+                        label sProc =
+                            (Pstream::myProcNo() == procPatch.myProcNo())
+                            ? procPatch.neighbProcNo()
+                            : procPatch.myProcNo();
 
                         if (sProc == iProc)
                         {
                             // access neighbor processor patch
-                            const tmp<scalarField> tbodyN(body_.boundaryField()[patchI].patchNeighbourField());
-                            const tmp<vectorField> tsurfNormN(surfNorm_.boundaryField()[patchI].patchNeighbourField());
-                            const tmp<vectorField> tcellCenterN(cellCenters.boundaryField()[patchI].patchNeighbourField());
+                            const tmp<scalarField> tbodyN
+                            (
+                                body_.boundaryField()[patchI].patchNeighbourField()
+                            );
+                            const tmp<vectorField> tsurfNormN
+                            (
+                                surfNorm_.boundaryField()[patchI].patchNeighbourField()
+                            );
+                            const tmp<vectorField> tcellCenterN
+                            (
+                                cellCenters.boundaryField()[patchI].patchNeighbourField()
+                            );
 
                             const scalarField& bodyN = tbodyN();
                             const vectorField& surfNormN = tsurfNormN();
@@ -1420,15 +1582,23 @@ void ibInterpolation::calculateBoundaryDist
                             {
                                 // calc data
                                 surfPoint = cellCenterN[iFace];
-                                l = ibMesh_.getCellSize(outCellI, surfNormN[iFace]);
-                                sigma = -1*Foam::atanh(1-2*bodyN[iFace])*l/intSpan_; // y > 1 for lambda > 0.5
+                                l =
+                                    ibMesh_.getCellSize
+                                    (
+                                        outCellI,
+                                        surfNormN[iFace]
+                                    );
+                                sigma = // y > 1 for lambda > 0.5
+                                    -1*Foam::atanh(1-2*bodyN[iFace])*l/intSpan_;
                                 surfPoint += surfNormN[iFace]*sigma;
-                                yOrtho = surfNormN[iFace] & (mesh_.C()[outCellI] - surfPoint); // standard approach
-
+                                yOrtho = // standard approach
+                                (
+                                    surfNormN[iFace]
+                                  & (mesh_.C()[outCellI] - surfPoint)
+                                );
                                 // effective distance
                                 yEff = 0.5*(yOrtho + l*0.5);
                             }
-
                             // not intersected outer cells
                             else
                             {
@@ -1440,16 +1610,20 @@ void ibInterpolation::calculateBoundaryDist
                                     // get the face center
                                     vector center = mesh_.Cf()[faceI];
 
-                                    // compute ds as a distance from the cell center to the averaged vertex
+                                    // compute ds as a distance from the cell
+                                    // center to the averaged vertex
                                     sigma = mag(cellCenterN[iFace] - center);
                                     yOrtho = mag(mesh_.C()[outCellI] - center);
                                     yEff = yOrtho;
                                 }
-
                                 else
                                 {
                                     // Note (LK): should be fixed later
-                                    FatalError << "Boundary cell search " << boundarySearch_ << " not implemented in parallel" << exit(FatalError);
+                                    FatalError
+                                        << "Boundary cell search "
+                                        << boundarySearch_
+                                        << " not implemented in parallel"
+                                        << exit(FatalError);
                                 }
                             }
 
@@ -1458,10 +1632,10 @@ void ibInterpolation::calculateBoundaryDist
                     }
                 }
             }
-
             else
             {
-                scalar intDist = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]); // zero vector for unknown surface normal
+                scalar intDist = // zero vector for unknown surface normal
+                    ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
                 vector surfPoint = vector::zero;
                 vector surfNorm = vector::zero;
 
@@ -1469,7 +1643,7 @@ void ibInterpolation::calculateBoundaryDist
                     mesh_.C()[outCellI],
                     intDist*2*vector::one,
                     surfPoint,
-                    surfNorm 
+                    surfNorm
                 );
                 surfNorm /= mag(surfNorm);
 
@@ -1480,12 +1654,15 @@ void ibInterpolation::calculateBoundaryDist
                     surfNorm *= -1;
                 }
 
-                sigma = mag(surfPoint - mesh_.C()[inCellI]); // LK: not really true
+                // LK: not really true
+                sigma = mag(surfPoint - mesh_.C()[inCellI]);
                 yOrtho = mag(surfPoint - mesh_.C()[outCellI]);
                 surfNorm_[outCellI] = surfNorm/mag(surfNorm);
 
-                // Note (LK): save to boundary cell, has to be done somewhere centraly
-                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ = surfNorm_[outCellI];
+                // Note (LK): save to boundary cell,
+                // has to be done somewhere centraly
+                boundaryCells_[Pstream::myProcNo()][bCell].sNorm_ =
+                    surfNorm_[outCellI];
                 boundaryCells_[Pstream::myProcNo()][bCell].sPoint_ = surfPoint;
 
                 l = ibMesh_.getCellSize(outCellI, surfNorm_[outCellI]);
@@ -1505,27 +1682,25 @@ void ibInterpolation::calculateBoundaryDist
         }
         else
         {
-            //~ sigmai_[inCellI] = sigma; // Note (LK): shoud be fixed, does not work for inner cells on other processors
-            sigmai_[outCellI] = sigma; // Note (LK): quick fix for checking of data, should be removed, I guess
+            // Note (LK): shoud be fixed, does not work for
+            // inner cells on other processors
+            //~ sigmai_[inCellI] = sigma;
+            // Note (LK): quick fix for checking of data,
+            // should be removed, I guess
+            sigmai_[outCellI] = sigma;
         }
         yOrthoi_[outCellI] = yOrtho;
         yEffi_[outCellI] = yEff;
     }
 
-    // Note (LK): write check, remove
-    surfNorm_.write();
-    sigmai_.write();
-    yOrthoi_.write();
-    yEffi_.write();
-
     // post processing (now only possible averaging)
     postProcessYOrtho();
 }
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::postProcessYOrtho
-(
-)
+
+// ------------------------------------------------------------------------- //
+
+void ibInterpolation::postProcessYOrtho()
 {
     // Note (LK): not prepared for parallel run, not usually used at all
     // average orthogonal distance over all boundary cells
@@ -1559,7 +1734,8 @@ void ibInterpolation::postProcessYOrtho
             forAll(boundaryCells_[Pstream::myProcNo()], bCell)
             {
                 // get the cell label
-                label cellI = boundaryCells_[Pstream::myProcNo()][bCell].bCell_;
+                label cellI =
+                    boundaryCells_[Pstream::myProcNo()][bCell].bCell_;
 
                 // prepare
                 scalar yAve(0.0);
@@ -1577,7 +1753,7 @@ void ibInterpolation::postProcessYOrtho
                     {
                         // get the neighbor cell label
                         label cellN = mesh_.pointCells()[pointI][cI];
-                        
+
                         // skip current cell
                         if (cellI == cellN)
                         {
@@ -1606,7 +1782,12 @@ void ibInterpolation::postProcessYOrtho
                         scalar delta = mag(mesh_.C()[cellI] - mesh_.C()[cellN]);
 
                         // add to average y and scales sum
-                        yAve += dotNorm/delta*boundaryCells_[Pstream::myProcNo()][nCell].yOrtho_;
+                        yAve +=
+                        (
+                            dotNorm
+                           /delta
+                           *boundaryCells_[Pstream::myProcNo()][nCell].yOrtho_
+                        );
                         scalesSum += dotNorm/delta;
                         nAdded += 1;
                     }
@@ -1616,7 +1797,12 @@ void ibInterpolation::postProcessYOrtho
                 scalar aveScale = scalesSum/nAdded;
 
                 // add current cell
-                yAve += aveCoeff_*aveScale*boundaryCells_[Pstream::myProcNo()][bCell].yOrtho_;
+                yAve +=
+                (
+                    aveCoeff_
+                   *aveScale
+                   *boundaryCells_[Pstream::myProcNo()][bCell].yOrtho_
+                );
                 scalesSum += aveCoeff_*aveScale;
 
                 // divide average y by scales sum
@@ -1629,10 +1815,10 @@ void ibInterpolation::postProcessYOrtho
     }
 }
 
-//---------------------------------------------------------------------------//
-void ibInterpolation::calculateSurfaceDist
-(
-)
+
+// ------------------------------------------------------------------------- //
+
+void ibInterpolation::calculateSurfaceDist()
 {
     // prepare
     scalar sigma;
@@ -1679,8 +1865,10 @@ void ibInterpolation::calculateSurfaceDist
             }
             surfNorm_[cellI] = surfNorm/mag(surfNorm);
 
-            // Note (LK): data calculated in boundary dist calculation from stl file
-            surfaceCells_[Pstream::myProcNo()][sCell].sNorm_ = surfNorm_[cellI];
+            // Note (LK): data calculated in boundary dist
+            // calculation from stl file
+            surfaceCells_[Pstream::myProcNo()][sCell].sNorm_ =
+                surfNorm_[cellI];
             surfaceCells_[Pstream::myProcNo()][sCell].sPoint_ = surfPoint;
         }
 
@@ -1689,7 +1877,9 @@ void ibInterpolation::calculateSurfaceDist
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::correctYInBoundaryCells
 (
     volScalarField& y,
@@ -1720,53 +1910,9 @@ void ibInterpolation::correctYInBoundaryCells
     }
 }
 
-//---------------------------------------------------------------------------//
-autoPtr<ibScheme> ibInterpolation::chosenInterpFunc
-(
-    word name
-)
-{
-    autoPtr<ibScheme> funcPtr;
 
-    if (name == "constant")
-    {
-        funcPtr.reset(new constantScheme());
-    }
+// ------------------------------------------------------------------------- //
 
-    else if (name == "linear")
-    {
-        funcPtr.reset(new linearScheme());
-    }
-
-    else if (name == "quadratic")
-    {
-        funcPtr.reset(new quadraticScheme());
-    }
-
-    else if (name == "logarithmic")
-    {
-        funcPtr.reset(new logarithmicScheme());
-    }
-
-    else if (name == "fixedGradient")
-    {
-        funcPtr.reset(new fixedGradientScheme());
-    }
-
-    else if (name == "zeroGradient")
-    {
-        funcPtr.reset(new zeroGradientScheme());
-    }
-
-    else
-    {
-        FatalError << "Interpolation function " << name << " not implemented" << exit(FatalError);
-    }
-
-    return funcPtr;
-}
-
-//---------------------------------------------------------------------------//
 void ibInterpolation::saveInterpolationInfo
 (
     word outDir,
@@ -1803,7 +1949,8 @@ void ibInterpolation::saveInterpolationInfo
 
         forAll(boundaryCells_[Pstream::myProcNo()], bCell)
         {
-            boundaryCell cellToSave = boundaryCells_[Pstream::myProcNo()][bCell];
+            boundaryCell cellToSave =
+                boundaryCells_[Pstream::myProcNo()][bCell];
 
             outFilePtr() << cellToSave.bCell_ << ","
                 << surfNorm_[cellToSave.bCell_].x() << ","
@@ -1830,7 +1977,7 @@ void ibInterpolation::saveInterpolationInfo
     // Note (LK): OLD SAVE SYSTEM
     //~ outFilePtr() << "cellI,inCellI,freeCellI1,freeCellI2,outCellCenter,inCellCenter,freeCellCenter1,freeCellCenter2,surfNorm,surfNormIn,bodyOut,bodyIn,sigma,yOrtho,yEff,intCells,intPoints" << endl;
 
-    // Note (LK): this needs fixing 
+    // Note (LK): this needs fixing
     // loop over boundary cells
     //~ if (Pstream::nProcs() == 1)
     //~ {
@@ -1865,7 +2012,9 @@ void ibInterpolation::saveInterpolationInfo
     // prepare file
     fileName = name + "_surface.dat";
     outFilePtr.reset(new OFstream(outDir/fileName));
-    outFilePtr() << "cellI,cellCenter,surfNorm,body,sigma,order,intPoints,intCells" << endl;
+    outFilePtr()
+        << "cellI,cellCenter,surfNorm,body,sigma,order,intPoints,intCells"
+        << endl;
 
     // loop over surface cells
     if (Pstream::nProcs() == 1)
@@ -1874,10 +2023,14 @@ void ibInterpolation::saveInterpolationInfo
 
         forAll(surfaceCells_[Pstream::myProcNo()], sCell)
         {
-            outFilePtr () << surfaceCells_[Pstream::myProcNo()][sCell].sCell_ << ","
-                << mesh_.C()[surfaceCells_[Pstream::myProcNo()][sCell].sCell_] << ","
-                << surfNorm_[surfaceCells_[Pstream::myProcNo()][sCell].sCell_] << ","
-                << body_[surfaceCells_[Pstream::myProcNo()][sCell].sCell_] << ","
+            outFilePtr ()
+                << surfaceCells_[Pstream::myProcNo()][sCell].sCell_ << ","
+                << mesh_.C()[surfaceCells_[Pstream::myProcNo()][sCell].sCell_]
+                << ","
+                << surfNorm_[surfaceCells_[Pstream::myProcNo()][sCell].sCell_]
+                << ","
+                << body_[surfaceCells_[Pstream::myProcNo()][sCell].sCell_]
+                << ","
                 << surfaceCells_[Pstream::myProcNo()][sCell].sigma_ << ","
                 << intInfos[sCell][0].iCell_ << ","
                 << intInfos[sCell][0].iPoint_ << ","
@@ -1889,7 +2042,9 @@ void ibInterpolation::saveInterpolationInfo
     }
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::saveBoundaryCells
 (
 )
@@ -1909,24 +2064,34 @@ void ibInterpolation::saveBoundaryCells
         label iProc = boundaryCells_[Pstream::myProcNo()][bCell].iProc_;
         if (Pstream::myProcNo() != iProc)
         {
-            iCellsToSync[iProc].append(boundaryCells_[Pstream::myProcNo()][bCell].iCell_);
+            iCellsToSync[iProc].append
+            (
+                boundaryCells_[Pstream::myProcNo()][bCell].iCell_
+            );
         }
-
         else
         {
-            saveInCells.append(boundaryCells_[Pstream::myProcNo()][bCell].iCell_);
+            saveInCells.append
+            (
+                boundaryCells_[Pstream::myProcNo()][bCell].iCell_
+            );
         }
 
         // check free stream cells
         label fProc = boundaryCells_[Pstream::myProcNo()][bCell].fProc1_;
         if (Pstream::myProcNo() != fProc)
         {
-            fCellsToSync[fProc].append(boundaryCells_[Pstream::myProcNo()][bCell].fCell1_);
+            fCellsToSync[fProc].append
+            (
+                boundaryCells_[Pstream::myProcNo()][bCell].fCell1_
+            );
         }
-
         else
         {
-            saveFreeCells.append(boundaryCells_[Pstream::myProcNo()][bCell].fCell1_);
+            saveFreeCells.append
+            (
+                boundaryCells_[Pstream::myProcNo()][bCell].fCell1_
+            );
         }
     }
 
@@ -1935,7 +2100,7 @@ void ibInterpolation::saveBoundaryCells
     PstreamBuffers pBufsFCells(Pstream::commsTypes::nonBlocking);
     for (label proci = 0; proci < Pstream::nProcs(); proci++)
     {
-        if(proci != Pstream::myProcNo())
+        if (proci != Pstream::myProcNo())
         {
             UOPstream sendICells(proci, pBufsICells);
             UOPstream sendFCells(proci, pBufsFCells);
@@ -1957,7 +2122,7 @@ void ibInterpolation::saveBoundaryCells
             DynamicList<label> recICells (recvICells);
             DynamicList<label> recFCells (recvFCells);
 
-            // add all inner cells 
+            // add all inner cells
             forAll(recICells, rCell)
             {
                 saveInCells.append(recICells[rCell]);
@@ -1979,7 +2144,9 @@ void ibInterpolation::saveBoundaryCells
     saveCellSet(saveFreeCells, "freeBoundaryCells");
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::saveSurfaceCells
 (
 )
@@ -1994,7 +2161,9 @@ void ibInterpolation::saveSurfaceCells
     saveCellSet(saveCells, "surfaceCells");
 }
 
-//---------------------------------------------------------------------------//
+
+// ------------------------------------------------------------------------- //
+
 void ibInterpolation::saveCellSet
 (
     List<label>& listToSave,
@@ -2022,7 +2191,12 @@ void ibInterpolation::saveCellSet
     }
     else
     {
-        outDir = "./processor" + Foam::name(Pstream::myProcNo()) + "/constant/polyMesh/sets";
+        outDir =
+        (
+            "./processor"
+          + Foam::name(Pstream::myProcNo())
+          + "/constant/polyMesh/sets"
+        );
     }
 
     if (!isDir(outDir))
@@ -2032,8 +2206,12 @@ void ibInterpolation::saveCellSet
 
     OFstream outFile(outDir + "/" + fileName);
     setToSave.writeHeader(outFile);
-    outFile << listToSave << endl;
-    outFile << "// ************************************************************************* //";
+    outFile
+        << listToSave << endl;
+    outFile
+        << "// ******************************************"
+        << "******************************* //";
 }
+
 
 // ************************************************************************* //

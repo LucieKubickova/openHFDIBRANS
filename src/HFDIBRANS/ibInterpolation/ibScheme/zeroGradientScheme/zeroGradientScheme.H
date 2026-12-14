@@ -6,32 +6,35 @@
 | (_) | |_) |  __/ | | | | | | |  | |/ / | |_| |_/ / | \ \ | | | |\ \ |/ |_|  |
  \___/| .__/ \___|_| |_\_| |_\_|  |___/ \___/\____/|_/  \_|| |_|_| \__|\_____/
       | |                     H ybrid F ictitious D omain - I mmersed B oundary
-      |_|                    with R eynolds A veraged N avier S tokes equations          
+      |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this license
-    document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the terms
-    and conditions of version 3 of the GNU General Public License, supplemented
-    by the additional permissions listed below.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/lgpl.html>.
-
-InNamspace
-    Foam
+Class
+    Foam::zeroGradientScheme
 
 Description
-    implementation of the HFDIB method (Municchi and Radl, 2016) in OpenFOAM
-    extended by connection with RAS turbulence modeling approach and
-    wall functions (Kubickova and Isoz, 2023)
+    TODO: a description
+
+SourceFiles
+    zeroGradientScheme.C
+    zeroGradientSchemeTemplates.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*)
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef zeroGradientScheme_H
@@ -39,86 +42,102 @@ Contributors
 
 #include "ibScheme.H"
 
-using namespace Foam;
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//---------------------------------------------------------------------------//
+namespace Foam
+{
+
+/*---------------------------------------------------------------------------*\
+                     Class zeroGradientScheme Declaration
+\*---------------------------------------------------------------------------*/
+
 class zeroGradientScheme
 :
     public ibScheme
 {
-    public:
 
-    // Constructors ----------------------------------------------------
-    zeroGradientScheme();
+private:
 
-    // Destructors -----------------------------------------------------
-    ~zeroGradientScheme();
+    // Private Member Functions
 
-    // Public methods --------------------------------------------------
-    // -- wrapper on interpolate functions
-    scalar interpolate
-    (
-        List<scalar>& phiPs,
-        scalar& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+        //- Interpolate a value of any type
+        template <typename Type>
+        Type interpolateT
+        (
+            List<Type>& phiPs,
+            Type& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 
-    vector interpolate
-    (
-        List<vector>& phiPs,
-        vector& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
 
-    symmTensor interpolate
-    (
-        List<symmTensor>& phiPs,
-        symmTensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
+public:
 
-    tensor interpolate
-    (
-        List<tensor>& phiPs,
-        tensor& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    )
-    {
-        return interpolateT(phiPs, dirichletVal, scale, ds, intInfo);
-    }
-    
-    private:
+    //- Runtime type information
+    TypeName("zeroGradient")
 
-    // -- templated interpolate funtion
-    template <typename Type>
-    Type interpolateT
-    (
-        List<Type>& phiPs,
-        Type& dirichletVal,
-        scalar& scale,
-        scalar& ds,
-        List<intPoint>& intInfo
-    );
+
+    // Constructors
+
+        //- Construct null
+        zeroGradientScheme();
+
+
+    //- Destructor
+    virtual ~zeroGradientScheme();
+
+
+    // Member Functions
+
+        //- Interpolate a scalar
+        virtual scalar interpolate
+        (
+            List<scalar>& phiPs,
+            scalar& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a vector
+        virtual vector interpolate
+        (
+            List<vector>& phiPs,
+            vector& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a symmTensor
+        virtual symmTensor interpolate
+        (
+            List<symmTensor>& phiPs,
+            symmTensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
+
+        //- Interpolate a tensor
+        virtual tensor interpolate
+        (
+            List<tensor>& phiPs,
+            tensor& dirichletVal,
+            scalar& scale,
+            scalar& ds,
+            List<intPoint>& intInfo
+        );
 };
 
+
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 #ifdef NoRepository
     #include "zeroGradientSchemeTemplates.C"
 #endif

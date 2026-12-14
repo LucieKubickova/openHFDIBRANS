@@ -9,34 +9,32 @@
       |_|                    with R eynolds A veraged N avier S tokes equations
 -------------------------------------------------------------------------------
 License
-    openHFDIBRANS is licensed under the GNU LESSER GENERAL PUBLIC LICENSE
-    (LGPL).
+    openHFDIBRANS is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License (Version 3) as published
+    by the Free Software Foundation.
 
-    Everyone is permitted to copy and distribute verbatim copies of this
-    license document, but changing it is not allowed.
+    openHFDIBRANS is distributed in the hope that it will be useful, but
+    WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+    or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+    for more details.
 
-    This version of the GNU Lesser General Public License incorporates the
-    terms and conditions of version 3 of the GNU General Public License,
-    supplemented by the additional permissions listed below.
-
-    You should have received a copy of the GNU Lesser General Public License
-    along with openHFDIBRANS. If not, see
-    <http://www.gnu.org/licenses/lgpl.html>.
+    You should have received a copy of the GNU General Public License
+    along with openHFDIBRANS. If not, see <http://www.gnu.org/licenses/>.
 
 Class
-	Foam::nonConvexBody
+    Foam::nonConvexBody
 
 Description
-	Class for the generation of a lambda field based on an STL file of a
-	non-convex body.
+    Class for the generation of a lambda field based on an STL file of a
+    non-convex body.
 
 SourceFiles
-	nonConvexBody.C
+    nonConvexBody.C
 
 Contributors
     Federico Municchi (2016),
     Martin Isoz (2019-*), Martin Šourek (2019-*), Lucie Kubíčková (2021-*),
-	Vít Večerník (2026-*)
+    Vít Večerník (2026-*)
 
 \*---------------------------------------------------------------------------*/
 
@@ -51,60 +49,60 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-						Class nonConvexBody Declaration
+                        Class nonConvexBody Declaration
 \*---------------------------------------------------------------------------*/
 
 class nonConvexBody
 :
-	public stlModel
+    public stlModel
 {
 
 private:
 
-	typedef DynamicList<label> DynamicLabelList;
+    typedef DynamicList<label> DynamicLabelList;
 
-	// Private Data
+    // Private Data
 
-		//- Bounding box
-		vector minBbox_;
-		vector maxBbox_;
+        //- Bounding box
+        vector minBbox_;
+        vector maxBbox_;
 
-	// Private Member Functions
+    // Private Member Functions
 
-		//- Find cells inside boundary box
-		labelList findBboxCells
-		(
-			label cellToCheck,
-			bool& isInsideBB,
-			List<DynamicLabelList>& bBoxCells,
-			Field<label>& visited
-		);
+        //- Find cells inside boundary box
+        labelList findBboxCells
+        (
+            label cellToCheck,
+            bool& isInsideBB,
+            List<DynamicLabelList>& bBoxCells,
+            Field<label>& visited
+        );
 
 
 public:
 
-	// Constructors
+    // Constructors
 
-		//- Construct from components
-		nonConvexBody
-		(
-			const fvMesh& mesh,
-			scalar thrSurf,
-			scalar intSpan,
-			bool sdBasedLambda,
-			autoPtr<triSurfaceMesh>& triSurfMesh,
-			autoPtr<triSurfaceSearch>& triSurfSearch
-		);
-
-
-	//- Destructor
-	virtual ~nonConvexBody();
+        //- Construct from components
+        nonConvexBody
+        (
+            const fvMesh& mesh,
+            scalar thrSurf,
+            scalar intSpan,
+            bool sdBasedLambda,
+            autoPtr<triSurfaceMesh>& triSurfMesh,
+            autoPtr<triSurfaceSearch>& triSurfSearch
+        );
 
 
-	// Member Functions
+    //- Destructor
+    virtual ~nonConvexBody();
 
-		//- Generate the lambda field based on an STL
-		virtual void generateLambda(volScalarField& lambda) override;
+
+    // Member Functions
+
+        //- Generate the lambda field based on an STL
+        virtual void generateLambda(volScalarField& lambda) override;
 };
 
 
