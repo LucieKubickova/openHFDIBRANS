@@ -29,6 +29,7 @@ Contributors
 \*---------------------------------------------------------------------------*/
 
 #include "ibMesh.H"
+#include "HFDIBDebug.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -459,7 +460,8 @@ scalar ibMesh::createCutCellAndSurface
         // If the cell is uncut skip
         if (cCellSurf.faces().size() == 0)
         {
-            Info<< "Warning: Uncut surface cell" << endl;
+            HFDIBDebugIn(HFDIBDebug::CUTCELL)
+                << "Uncut surface cell: " << cCellSurf.C() << endl;
             return 0.0;
         }
 
@@ -601,8 +603,9 @@ scalar ibMesh::createCutCellAndSurface
 
         else
         {
-            Info<< "Warning: cell cut with " << uniquePoints.size()
-                 << " points near " << mesh_.C()[cellI] << endl;
+            HFDIBDebugIn(HFDIBDebug::CUTCELL)
+                << "Cell cut with " << uniquePoints.size()
+                << " points near " << mesh_.C()[cellI] << endl;
         }
     }
 
@@ -794,7 +797,8 @@ void ibMesh::getClosestPointAndNormal
     }
     else
     {
-        Info<< "Missing the closest point from " << startPoint
+        HFDIBDebugIn(HFDIBDebug::GEOM)
+            << "Missing the closest point from " << startPoint
             << " to " << stlName_ << endl;
     }
 }

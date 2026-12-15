@@ -1,18 +1,27 @@
-ibMesh/ibCutCell.C
-ibMesh/ibMesh.C
-ibMesh/stlModel/stlModel.C
-ibMesh/stlModel/convexBody.C
-ibMesh/stlModel/nonConvexBody.C
+ibMesh = ibMesh
+$(ibMesh)/ibCutCell.C
+$(ibMesh)/ibMesh.C
+$(ibMesh)/stlModel/stlModel.C
+$(ibMesh)/stlModel/convexBody.C
+$(ibMesh)/stlModel/nonConvexBody.C
+
 ibDirichletBCs/ibDirichletBCs.C
-ibInterpolation/lineIntInfo/lineIntInfo.C
-ibInterpolation/ibScheme/ibScheme.C
-ibInterpolation/ibScheme/constantScheme/constantScheme.C
-ibInterpolation/ibScheme/linearScheme/linearScheme.C
-ibInterpolation/ibScheme/quadraticScheme/quadraticScheme.C
-ibInterpolation/ibScheme/logarithmicScheme/logarithmicScheme.C
-ibInterpolation/ibScheme/fixedGradientScheme/fixedGradientScheme.C
-ibInterpolation/ibScheme/zeroGradientScheme/zeroGradientScheme.C
-ibInterpolation/ibInterpolation.C
+
+ibInterpolation = ibInterpolation
+$(ibInterpolation)/lineIntInfo/lineIntInfo.C
+$(ibInterpolation)/ibInterpolation.C
+
+ibScheme = $(ibInterpolation)/ibScheme
+$(ibScheme)/ibScheme.C
+$(ibScheme)/constantScheme/constantScheme.C
+$(ibScheme)/linearScheme/linearScheme.C
+$(ibScheme)/quadraticScheme/quadraticScheme.C
+$(ibScheme)/logarithmicScheme/logarithmicScheme.C
+$(ibScheme)/fixedGradientScheme/fixedGradientScheme.C
+$(ibScheme)/zeroGradientScheme/zeroGradientScheme.C
+
+HFDIBDebug/HFDIBDebug.C
+
 openHFDIBRANS.C
 
 LIB = $(FOAM_USER_LIBBIN)/libHFDIBRANS
