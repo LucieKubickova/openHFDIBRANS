@@ -42,17 +42,45 @@ Description
 
 int main(int argc, char *argv[])
 {
+    // prepare argument list
+    argList::noParallel();
+
+	// add options for stl name and lambda name
+    argList::addOption
+    (
+        "stlKey",
+        "word",
+        "key to name of STL file to load"
+    );
+
+    argList::addOption
+    (
+        "lambdaKey",
+        "word",
+        "key to name of lambda field to generate"
+    );
+
     #include "setRootCase.H"
     #include "createTime.H"
 	#include "createMesh.H"
 
     // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
+	// read arguments
+	word stlKey = "stlName";
+    if (args.found("stlKey"))
+    {
+        args.readIfPresent("stlKey", stlKey);
+    }
 
-
-	Info<< "Reading HFDIBDEMDict\n" << endl;
+	word lambdaKey = "lambdaName";
+    if (args.found("lambdaKey"))
+    {
+        args.readIfPresent("lambdaKey", lambdaKey);
+    }
 
 	// Load dictionary
+	Info<< "Reading HFDIBDEMDict\n" << endl;
 	IOdictionary HFDIBDEMDict
 	(
 		IOobject
@@ -66,7 +94,7 @@ int main(int argc, char *argv[])
 	);
 
 	// Read options
-	word stlName = HFDIBDEMDict.lookupOrDefault<word>("stlName", "");
+	word stlName = HFDIBDEMDict.lookupOrDefault<word>(stlKey, "");
 
 	if (stlName.empty())
 	{
@@ -84,7 +112,7 @@ int main(int argc, char *argv[])
 	word geomModel =
 		HFDIBDEMDict.lookupOrDefault<word>("geomModel", "convex");
 	word lambdaName = 
-		HFDIBDEMDict.lookupOrDefault<word>("lambdaName", "lambda");
+		HFDIBDEMDict.lookupOrDefault<word>(lambdaKey, "lambda");
 
 	Info << "Preparing lambda field \n" << endl;
 
