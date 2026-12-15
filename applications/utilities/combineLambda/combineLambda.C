@@ -27,11 +27,89 @@ License
 
 int main(int argc, char *argv[])
 {
+    // prepare argument list
+    argList::noParallel();
+
+	// add options for stl name and lambda name
+    argList::addOption
+    (
+        "lambdaKeyOne",
+        "word",
+        "key to name of first lambda field"
+    );
+
+    argList::addOption
+    (
+        "lambdaKeyTwo",
+        "word",
+        "key to name of second lambda field"
+    );
+
     #include "setRootCase.H"
     #include "createTime.H"
     #include "createMesh.H"
 
+	// read options
+	word lambdaKeyOne = "lambdaNameOne";
+    if (args.found("lambdaKeyOne"))
+    {
+        args.readIfPresent("lambdaKeyOne", lambdaKeyOne);
+    }
+
+	word lambdaKeyTwo = "lambdaNameTwo";
+    if (args.found("lambdaKeyTwo"))
+    {
+        args.readIfPresent("lambdaKeyTwo", lambdaKeyTwo);
+    }
+
+	// Load dictionary
+	Info<< "Reading HFDIBDEMDict\n" << endl;
+	IOdictionary HFDIBDEMDict
+	(
+		IOobject
+		(
+			"HFDIBDEMDict",
+			runTime.constant(),
+			mesh,
+			IOobject::MUST_READ,
+			IOobject::NO_WRITE
+		)
+	);
+
+	// read dictionary
+	word lambdaNameOne = 
+		HFDIBDEMDict.lookupOrDefault<word>(lambdaKeyOne, "lambdaOne");
+	word lambdaNameTwo = 
+		HFDIBDEMDict.lookupOrDefault<word>(lambdaKeyTwo, "lambdaTwo");
+
 	// read lambda field
+	volScalarField lambdaOne
+	(
+		IOobject
+		(
+			lambdaNameOne,
+			runTime.timeName(),
+			mesh,
+			IOobject::MUST_READ,
+			IOobject::NO_WRITE
+		),
+		mesh
+	);
+
+	volScalarField lambdaTwo
+	(
+		IOobject
+		(
+			lambdaNameTwo,
+			runTime.timeName(),
+			mesh,
+			IOobject::MUST_READ,
+			IOobject::NO_WRITE
+		),
+		mesh
+	);
+
+	// read blank lambda field
 	volScalarField lambda
 	(
 		IOobject
@@ -45,31 +123,9 @@ int main(int argc, char *argv[])
 		mesh
 	);
 
-	volScalarField lambda1
-	(
-		IOobject
-		(
-			"lambda1",
-			runTime.timeName(),
-			mesh,
-			IOobject::MUST_READ,
-			IOobject::NO_WRITE
-		),
-		mesh
-	);
-
-	// // correct boundary of the lambda field
-	// forAll(mesh.boundaryMesh(), patchID)
-	// {
-	// 	forAll(mesh.boundary()[patchID].Cf(), faceID)
-	// 	{
-	// 		label owner = mesh.faceOwner()[mesh.boundary()[patchID].start() + faceID];
-	// 		lambda.boundaryFieldRef()[patchID][faceID] = lambda[owner]; // boundaryField() is read-only
-	// 	}
-	// }
 	forAll(lambda, cellI)
 	{
-		lambda[cellI] = max(1 - lambda[cellI], lambda1[cellI]);
+		lambda[cellI] = max(lambdaOne[cellI], lambdaTwo[cellI]);
 		lambda[cellI] = min(max(0.0, lambda[cellI]), 1.0);
 	}
 
