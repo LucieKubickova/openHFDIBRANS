@@ -17,14 +17,14 @@ FoamFile
 
 dimensions      [0 1 -1 0 0 0 0];
 
-internalField   uniform (0 0 0);
+internalField   uniform (0.001 0 0);
 
 boundaryField
 {
     "(inletTop|inletBot)"
     {
         type            fixedValue;
-        value           uniform U_INLETBOT;
+        value           $internalField;
     }
     
     "(outletTop|outletBot)"

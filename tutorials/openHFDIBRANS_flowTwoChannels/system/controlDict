@@ -29,7 +29,7 @@ deltaT          1;
 
 //~ writeControl    adjustableRunTime;
 
-writeInterval   10;
+writeInterval   $endTime;
 
 purgeWrite      0;
 
