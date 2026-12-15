@@ -18,7 +18,7 @@ from mesher import *
 from rewriteLambdaBoundary import *
 
 # CASE FOLDERS==========================================================
-baseCaseDir = '../tutorials/openHFDIBRANS_flowTwoChannels/' # -- base case for simulation
+baseCaseDir = '../tutorials/openHFDIBRANS_insert/' # -- base case for simulation
 outFolder = '../ZZ_cases/00_INSERT_/97_VIB_/'
 # expDir = os.path.join('..', 'Experiments2026') # -- when comparing experiments
 
@@ -139,7 +139,10 @@ baseCase.setParameters(
 # 5) constant/HFDIBDEMDict
 baseCase.setParameters(
     [
-        ['constant/HFDIBDEMDict', "stlName", stlInSoucastLambda, '']
+        ['constant/HFDIBDEMDict', "stlName0", stlInSoucastLambda, ''],
+        ['constant/HFDIBDEMDict', "lambdaName0", "lambda0", ''],
+        ['constant/HFDIBDEMDict', "stlName1", stlVlozkaLambda, ''],
+        ['constant/HFDIBDEMDict', "lambdaName1", "lambda1", ''],
     ]
 )
 
@@ -153,19 +156,10 @@ if crtMeshBaseMesh:
             'mkdir -p 0',
             'cp -rf 0.org/* 0/',
             'snappyHexMesh -overwrite > log.snappyHexMesh',
-            'generateLambda > log.generateLambda',
-        ]
-    )
-    baseCase.setParameters(
-        [
-            ['constant/HFDIBDEMDict', "stlName", stlVlozkaLambda, ''],
-            ['constant/HFDIBDEMDict', "lambdaName", "lambda1", ''],
-        ]
-    )   
-    baseCase.runCommands(
-        [
-            'generateLambda > log.generateLambda2',
-            'combineLambda > log.combineLambda', 
+            'generateLambda -stlKey stlName0 -lambdaKey lambdaName0 > log.generateLambda',
+            'invertLambda -lambdaKey lambdaName0 > log.invertLambda',
+            'generateLambda -stlKey stlName1 -lambdaKey lambdaName1 > log.generateLambda2',
+            'combineLambda -lambdaKeyOne lambdaName0 -lambdaKeyTwo lambdaName1 > log.combineLambda', 
             'createLambdaBoundary > log.createLambdaBoundary',
             'createPatch -overwrite -dict system/createPatchDictNewPatch > log.createPatch',
         ]
@@ -175,7 +169,7 @@ if crtMeshBaseMesh:
         [
             'correctLambdaBoundary > log.correctLambdaBoundary',
             'paraFoam -touch',
-            'rm -rf 0/cellLevel 0/pointLevel 0/lambda1',
+            'rm -rf 0/cellLevel 0/pointLevel 0/lambda0 0/lambda1',
         ]
     )
 
